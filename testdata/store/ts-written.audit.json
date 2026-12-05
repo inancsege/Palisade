@@ -1,0 +1,29 @@
+{
+  "totalRequests": 9,
+  "blockedCount": 3,
+  "warnedCount": 3,
+  "allowedCount": 3,
+  "topPatterns": [
+    {
+      "patternId": "override:ignore-previous",
+      "count": 5
+    },
+    {
+      "patternId": "role-marker:system-colon",
+      "count": 4
+    },
+    {
+      "patternId": "exfil:curl-wget-in-prompt",
+      "count": 3
+    },
+    {
+      "patternId": "capability.shell_exec",
+      "count": 2
+    },
+    {
+      "patternId": "canary-token",
+      "count": 1
+    }
+  ],
+  "threatScoreDistribution": []
+}

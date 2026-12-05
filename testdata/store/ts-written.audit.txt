@@ -1,0 +1,20 @@
+
+  Palisade v0.1.0
+  Runtime prompt injection detection
+
+
+  Audit Summary
+
+  Total requests: 9
+  Blocked:        3
+  Warned:         3
+  Allowed:        3
+
+  Top Patterns:
+
+        5x  override:ignore-previous
+        4x  role-marker:system-colon
+        3x  exfil:curl-wget-in-prompt
+        2x  capability.shell_exec
+        1x  canary-token
+

@@ -1,0 +1,32 @@
+
+  Palisade v0.1.0
+  Runtime prompt injection detection
+
+  Security Report
+  Period: 1753-02-19T11:07:12.799Z to now
+
+  Total requests:  9
+  Blocked:         3
+  Warned:          3
+  Allowed:         3
+
+  Top Triggered Patterns:
+
+        5x  override:ignore-previous
+        4x  role-marker:system-colon
+        3x  exfil:curl-wget-in-prompt
+        2x  capability.shell_exec
+        1x  canary-token
+
+  Recent Events (9):
+
+    2026-12-05T11:07:12.743Z  ALLOW  score=0.05  request_scanned
+    2026-12-05T11:07:12.712Z  BLOCK  score=0.88  request_blocked
+    2026-12-05T11:07:12.682Z  WARN   score=0.00  anomaly_detected
+    2026-12-05T11:07:12.651Z  WARN   score=0.60  policy_violation
+    2026-12-05T11:07:12.621Z  BLOCK  score=1.00  canary_triggered
+    2026-12-05T11:07:12.590Z  ALLOW  score=0.12  request_scanned
+    2026-12-05T11:07:12.563Z  ALLOW  score=0.00  request_scanned
+    2026-12-05T11:07:12.544Z  WARN   score=0.55  request_warned
+    2026-12-05T11:07:12.517Z  BLOCK  score=0.95  request_blocked
+
