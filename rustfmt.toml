@@ -1,0 +1,3 @@
+# The TypeScript tree's Prettier print width; keep short struct literals and calls on one line.
+max_width = 100
+use_small_heuristics = "Max"
