@@ -161,7 +161,7 @@ fn rust_writes_event_rows_byte_identical_to_the_ts_writer() {
     let parse = |column: &Value| column.as_str().map(|s| serde_json::from_str::<Value>(s).unwrap());
 
     // Replay every TS event whose matches `PatternMatch` can hold. TS logged canary hits with
-    // `offset: -1`, which the Rust type (byte offsets, `usize`) cannot represent.
+    // `offset: -1`, which the Rust type (`usize`) cannot represent.
     let mut replayed = Vec::new();
     let mut skipped_hits = Vec::new();
     for ts in ts_rows("events") {

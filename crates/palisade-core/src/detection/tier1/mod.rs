@@ -7,7 +7,9 @@ pub mod scorer;
 
 use std::collections::HashSet;
 
-use self::normalizer::{DecodedInput, decode_encodings, decode_leet_speak, normalize};
+use self::normalizer::{
+    DecodedInput, Utf16Offsets, decode_encodings, decode_leet_speak, normalize,
+};
 use self::patterns::PatternRegistry;
 use crate::types::{ExtractedText, PatternMatch};
 
@@ -44,7 +46,8 @@ impl Tier1Engine {
     }
 
     /// All pattern matches over `texts`, deduplicated on `(pattern id, offset, length)` keeping
-    /// the first.
+    /// the first. Offsets and lengths are UTF-16 code units, as in TS, so the same matches
+    /// collide.
     pub fn scan(&self, texts: &[ExtractedText]) -> Vec<PatternMatch> {
         let mut matches = Vec::new();
         for text in texts {
@@ -99,18 +102,22 @@ impl Tier1Engine {
     }
 
     fn run_patterns(&self, text: &str, matches: &mut Vec<PatternMatch>) {
+        let mut offsets = Utf16Offsets::new(text);
         for pattern in self.registry.patterns() {
             let definition = &pattern.definition;
-            matches.extend(pattern.find_matches(text).into_iter().map(|range| PatternMatch {
-                pattern_id: definition.id.to_owned(),
-                description: definition.description.to_owned(),
-                tier: 1,
-                category: definition.category,
-                confidence: definition.base_confidence,
-                weight: definition.weight,
-                matched_text: text[range.clone()].to_owned(),
-                offset: range.start,
-                length: range.len(),
+            matches.extend(pattern.find_matches(text).into_iter().map(|range| {
+                let matched_text = &text[range.clone()];
+                PatternMatch {
+                    pattern_id: definition.id.to_owned(),
+                    description: definition.description.to_owned(),
+                    tier: 1,
+                    category: definition.category,
+                    confidence: definition.base_confidence,
+                    weight: definition.weight,
+                    matched_text: matched_text.to_owned(),
+                    offset: offsets.at(range.start),
+                    length: matched_text.encode_utf16().count(),
+                }
             }));
         }
     }

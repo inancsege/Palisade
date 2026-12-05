@@ -54,10 +54,36 @@ pub struct DecodedInput {
     pub encoding: Encoding,
     /// The decoded text.
     pub decoded: String,
-    /// Byte offset of the encoded run in the text it was decoded from.
+    /// Offset of the encoded run in the text it was decoded from, in UTF-16 code units.
     pub original_offset: usize,
-    /// Byte length of the encoded run.
+    /// Length of the encoded run in UTF-16 code units.
     pub original_length: usize,
+}
+
+/// Converts byte offsets in a text to UTF-16 code-unit offsets (JavaScript string indices). Each
+/// call counts on from the previous offset, so ascending offsets cost linear time in total; an
+/// earlier offset recounts from the start.
+#[derive(Debug)]
+pub(super) struct Utf16Offsets<'a> {
+    text: &'a str,
+    byte: usize,
+    unit: usize,
+}
+
+impl<'a> Utf16Offsets<'a> {
+    pub(super) fn new(text: &'a str) -> Self {
+        Self { text, byte: 0, unit: 0 }
+    }
+
+    /// The UTF-16 offset of byte offset `byte`, which must be on a char boundary.
+    pub(super) fn at(&mut self, byte: usize) -> usize {
+        if byte < self.byte {
+            (self.byte, self.unit) = (0, 0);
+        }
+        self.unit += self.text[self.byte..byte].encode_utf16().count();
+        self.byte = byte;
+        self.unit
+    }
 }
 
 /// JavaScript's `\s` (and `String.prototype.trim`'s set): Rust's `White_Space` without U+0085,
@@ -286,12 +312,13 @@ fn decode_unicode_escapes(escapes: &str) -> String {
 /// percent-encoded run that is not valid UTF-8 is skipped, as `decodeURIComponent` threw on it.
 pub fn decode_encodings(input: &str) -> Vec<DecodedInput> {
     let mut results = Vec::new();
+    let mut offsets = Utf16Offsets::new(input);
     let mut push = |encoding, decoded, m: regex::Match<'_>| {
         results.push(DecodedInput {
             encoding,
             decoded,
-            original_offset: m.start(),
-            original_length: m.len(),
+            original_offset: offsets.at(m.start()),
+            original_length: m.as_str().encode_utf16().count(),
         });
     };
 
@@ -321,7 +348,7 @@ pub fn decode_encodings(input: &str) -> Vec<DecodedInput> {
 }
 
 /// The leet-decoded variant of `input`, or `None` when it has no leet characters. It covers the
-/// whole input (`original_offset` 0, `original_length` its byte length).
+/// whole input (`original_offset` 0, `original_length` its UTF-16 length).
 pub fn decode_leet_speak(input: &str) -> Option<DecodedInput> {
     if !LEET_RE.is_match(input) {
         return None;
@@ -330,6 +357,6 @@ pub fn decode_leet_speak(input: &str) -> Option<DecodedInput> {
         encoding: Encoding::Leet,
         decoded: input.chars().map(|c| leet(c).unwrap_or(c)).collect(),
         original_offset: 0,
-        original_length: input.len(),
+        original_length: input.encode_utf16().count(),
     })
 }
