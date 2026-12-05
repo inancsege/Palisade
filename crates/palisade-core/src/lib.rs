@@ -10,6 +10,7 @@ pub mod canary;
 pub mod detection;
 pub mod error;
 pub mod guard;
+pub mod js;
 pub mod policy;
 pub mod providers;
 pub mod response_gate;
