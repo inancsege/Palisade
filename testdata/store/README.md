@@ -1,7 +1,7 @@
 # An event database written by the TypeScript version
 
 `ts-written.db` is a `palisade.db` written by the TypeScript implementation (sql.js 1.14.1, Node
-24.14.0) with the `src/` tree of commit `d829a98`, unchanged at `db77c81`. It proves that the Rust
+24.14.0) with the `src/` tree of commit `d829a98`. It proves that the Rust
 store opens, migrates and reads the files TS users already have (`docs/rust-migration.md`,
 Compatibility contract, SQLite). It replaces the sql.js-specific checks of the TS suite.
 

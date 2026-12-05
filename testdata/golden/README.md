@@ -2,7 +2,7 @@
 
 Captured from commit `d829a98` (the last TypeScript commit) by `generate.ts`, to prove the Rust port
 behaves the same. See `docs/rust-migration.md` § Parity and tests for the required tolerances. The
-generator was removed with the TypeScript tree: read it with `git show b79fbaf:testdata/golden/generate.ts`.
+generator was removed with the TypeScript tree: the commit before its deletion still has it: `git show "$(git rev-list -n 1 main -- testdata/golden/generate.ts)~:testdata/golden/generate.ts"`.
 It ran against the TypeScript tree at `d829a98`.
 
 | File | Inputs | What it holds |
@@ -12,5 +12,5 @@ It ran against the TypeScript tree at `d829a98`.
 
 To regenerate, check out the TypeScript tree in a scratch worktree, restore the generator into it and
 run it there: `git worktree add ../palisade-ts d829a98 && cd ../palisade-ts &&
-git show b79fbaf:testdata/golden/generate.ts > testdata/golden/generate.ts && npm ci &&
+git show "$(git rev-list -n 1 main -- testdata/golden/generate.ts)~:testdata/golden/generate.ts" > testdata/golden/generate.ts && npm ci &&
 npx vite-node testdata/golden/generate.ts --tier2`.
