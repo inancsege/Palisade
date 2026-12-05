@@ -21,7 +21,7 @@ finalized in Phase 5 (no dataset names are invented here).
 | `protectai/deberta-v3-small-prompt-injection-v2` | **Apache-2.0** | `microsoft/deberta-v3-small` | ~280 MB | 94.62 | label `1` | not evaluated (HF-gated) |
 | `protectai/deberta-v3-base-prompt-injection-v2` ✅ **CHOSEN** | **Apache-2.0** | `microsoft/deberta-v3-base` | ~700 MB | 95.49 | label `1` | bake-off winner (0.978) |
 
-Both ship an ONNX export under `onnx/` in their HF repo (required for `onnxruntime-node`), are
+Both ship an ONNX export under `onnx/` in their HF repo (required for ONNX Runtime), are
 pinned by HF commit hash + sha256 (Phase 1/2 — concrete pins below), and carry the same documented
 limitations: **English-only** and a known **false-positive tendency on legitimate system prompts**
 (relevant to Palisade's cascade-gating design and the README "Known limitations" section).
@@ -32,9 +32,11 @@ The chosen model is pinned to a **concrete HF commit sha** (NOT the mutable `mai
 from `https://huggingface.co/api/models/protectai/deberta-v3-base-prompt-injection-v2` on
 **2026-06-06**. `palisade tier2 install` downloads the files below from
 `https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2/resolve/<MODEL_SHA>/<source>`
-and sha256-verifies each against these pins (network-free `verifyHash`); any mismatch deletes the
-partial install and exits non-zero. The same constants live in `src/detection/tier2/model-cache.ts`
-(`MODEL_SHA`, `MODEL_REPO`, `MODEL_FILES`).
+and sha256-verifies each against these pins while it streams to a `.partial` file, renaming it into
+place only once verified; any mismatch deletes the partial install and exits non-zero. A re-run skips
+every file already present with its pinned digest unless `--force` is given. The same constants live
+in `crates/palisade-core/src/detection/tier2/model_cache.rs` (`MODEL_SHA`, `MODEL_REPO`,
+`MODEL_FILES`; `verify_hash` is the network-free tamper check).
 
 - **MODEL_REPO:** `protectai/deberta-v3-base-prompt-injection-v2`
 - **MODEL_SHA:** `e6535ca4ce3ba852083e75ec585d7c8aeb4be4c5`
@@ -53,6 +55,52 @@ partial install and exits non-zero. The same constants live in `src/detection/ti
 > the small JSON blobs were sha256'd from the pinned-commit download (their git-blob oids are SHA-1,
 > not sha256, so the content digest is recorded here). The install lays the tokenizer/config JSON at
 > the model-dir root and the weights under `onnx/` (the transformers.js local-model layout).
+
+### ONNX Runtime (the inference library)
+
+Tier 2 loads ONNX Runtime at run time (`ort` with `load-dynamic`; the `palisade` binary does not link
+it). The library is located through `ORT_DYLIB_PATH`, then the pinned release installed under
+`<cache-root>/onnxruntime/<version>/`. The `ort` build requests C API version 17, so any ONNX Runtime
+1.17 or newer loads.
+
+**Pin: ONNX Runtime 1.21.0 from Microsoft's NuGet package** (`ORT_RELEASE` in `model_cache.rs`).
+
+- **Source:** `Microsoft.ML.OnnxRuntime` 1.21.0,
+  `https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.21.0/microsoft.ml.onnxruntime.1.21.0.nupkg`,
+  published by Microsoft on nuget.org on **2025-03-07** (catalog entry
+  `https://api.nuget.org/v3/catalog0/data/2025.03.07.21.04.40/microsoft.ml.onnxruntime.1.21.0.json`).
+- **Size:** 120110707 bytes.
+- **sha256 (the pin):** `359b4782cfa2e288e6c4bbb9da1c231b085fb8e0d149faf8c3c843f54576559b`, computed
+  on 2026-12-05 from a download whose SHA512 matched the catalog.
+- **SHA512 (NuGet catalog `packageHash`, base64):**
+  `PddxGk16sCyK0BudOE9OPo/ep9iPjq1RXPP+BSc29joQSyFo+ZzrDk3QrrcOYZw1aubdsdE/WMF7A+Kn/XoaHg==`.
+- **Signature:** the package carries `.signature.p7s`, an author signature (commitment type
+  `proofOfOrigin`) by `CN=Microsoft Corporation` (DigiCert Trusted G4 Code Signing CA), signed
+  2025-03-07 19:44:35 UTC, with a NuGet.org repository countersignature.
+
+A `.nupkg` is a zip, and this one carries the CPU build of every platform Palisade supports, so all
+five platforms pin the same file. `palisade tier2 install` downloads it, verifies the sha256 before
+opening it, and extracts only the host's library files, flat, into
+`<cache-root>/onnxruntime/1.21.0/`:
+
+| Platform | Extracted from the package | Loaded |
+|----------|----------------------------|--------|
+| `win-x64` | `runtimes/win-x64/native/onnxruntime.dll`, `runtimes/win-x64/native/onnxruntime_providers_shared.dll` | `onnxruntime.dll` |
+| `linux-x64` | `runtimes/linux-x64/native/libonnxruntime.so` | `libonnxruntime.so` |
+| `linux-aarch64` | `runtimes/linux-arm64/native/libonnxruntime.so` | `libonnxruntime.so` |
+| `osx-arm64` | `runtimes/osx-arm64/native/libonnxruntime.dylib` | `libonnxruntime.dylib` |
+| `osx-x86_64` | `runtimes/osx-x64/native/libonnxruntime.dylib` | `libonnxruntime.dylib` |
+
+**Why NuGet, not the GitHub release:** the plan was to pin the official `microsoft/onnxruntime`
+GitHub release archives, but that repository (releases and API included) has answered 404 since
+2026-11-17 and still did on 2026-12-05. The NuGet package is another first-party Microsoft
+distribution of the same release. It was published in March 2025, well before the incident, and it
+is author-signed by Microsoft. Its version is the one that produced `testdata/golden/tier2.jsonl`.
+
+**Parity:** with this runtime installed by `palisade tier2 install` (`win-x64`, the NuGet build of
+`onnxruntime.dll`, 13 MB, CPU only; `ORT_DYLIB_PATH` unset), all 641 golden rows reproduce
+`calibratedConfidence` and `raw` with a largest difference of 1.1e-16. The npm build of 1.21.0 gave
+the same result.
 
 ---
 
