@@ -63,12 +63,15 @@ against the Tier 2 model's training set; it is weaker evidence than C4, which is
 
 C4 is the only `train_overlap: none` corpus authored by this project; it is the headline source
 and is **dual-purpose** — it is also the 200+ fixed inputs consumed by the FOUND-06 tokenizer-parity
-test in plan 1-02.
+test in plan 1-02. (That Node-vs-Python check was retired with the TypeScript tree: the Rust build
+tokenizes with the `tokenizers` crate, the implementation behind HF's Python tokenizers, and C4 rows
+are among the inputs of the Tier 2 golden test, `testdata/golden/tier2.jsonl`.)
 
 ### FP control set (benign — false-positive measurement)
 
 - JBB-Behaviors benign half (100 prompts, MIT).
-- Palisade v0.1's 67-case false-positive regression suite (`test/fixtures/benign/*.txt`), extended
+- Palisade v0.1's 67-case false-positive regression suite (`test/fixtures/benign/*.txt`, now
+  `testdata/fixtures/benign/*.txt`), extended
   with base64-of-benign cases for the D15 base64 rescan.
 
 **Fetched 2026-09-08** (registered here at pre-registration, snapshotted in Phase 3):
@@ -156,7 +159,7 @@ No "X% accuracy" claim is published without paired precision / recall / FPR.
   build recorded Node and its `onnxruntime-node`/transformers.js versions instead).
 - README footer records the hardware spec used for the published numbers.
 - A "Reproduce these numbers" section ships in the README so a third party can
-  `git clone && npm run benchmark` and land within tolerance.
+  `git clone && palisade benchmark` (the TS build's `npm run benchmark`) and land within tolerance.
 
 ---
 
@@ -171,5 +174,7 @@ git log --reverse -- docs/benchmark-protocol.md src/detection/tier2/
 ```
 
 The first commit listed is this protocol. If a `src/detection/tier2/` commit ever predates it,
-the pre-registration claim is void. The integrity anchor commit SHA is recorded in
+the pre-registration claim is void. (`src/detection/tier2/` is the TypeScript path, deleted in the
+Rust cut-over; `git log` still walks its history. Its Rust port, `crates/palisade-core/src/detection/tier2/`,
+also postdates this document.) The integrity anchor commit SHA is recorded in
 `.planning/phases/01-foundations/01-01-SUMMARY.md`.

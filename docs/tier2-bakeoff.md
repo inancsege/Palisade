@@ -1,5 +1,7 @@
 # Tier 2 Bake-off & Cross-Platform Evidence (FOUND-03/04/06)
 
+> **Historical record.** Written when Palisade was implemented in TypeScript; the implementation is now Rust (see `docs/rust-migration.md`), so the paths, scripts and tooling below are as they were then (Tier 2 now runs ONNX Runtime through the `ort` crate, and the Tier 2 golden test replaced these CI gates).
+
 > Records the empirical Tier 2 gates. **All three are now COMPLETE and GREEN in CI.** FOUND-04
 > (cross-platform ONNX), FOUND-03 (small-vs-base bake-off), and FOUND-06 (Python↔Node tokenizer
 > parity) all passed against the committed C4 corpus. The winning Tier 2 model is recorded below.

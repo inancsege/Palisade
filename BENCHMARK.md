@@ -288,8 +288,8 @@ Raw RSS series: `bench/results/soak/2026-09-07T23-17-11-830Z.csv`.
 
 ```bash
 git clone https://github.com/inancsege/Palisade.git && cd Palisade
-npm install && npm run build
-node bench/fetch-corpora.mjs    # re-snapshots C1-C3 at their pinned revisions
-palisade tier2 install          # ~700MB, only needed for the tier1+2 rows
-palisade benchmark --emit-env   # writes BENCHMARK.md + environment.json
+cargo install --path crates/palisade
+palisade benchmark fetch-corpora  # re-snapshots C1-C3 at their pinned revisions
+palisade tier2 install            # ~700MB, only needed for the tier1+2 rows
+palisade benchmark --emit-env     # writes BENCHMARK.md + environment.json
 ```
