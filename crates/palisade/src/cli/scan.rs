@@ -75,6 +75,8 @@ pub fn run(args: Args) -> anyhow::Result<ExitCode> {
         None => default_policy(),
     };
     let engine = DetectionEngine::new(&policy.detection);
+    // Loads Tier 2 when the policy enables it; without this every Tier 2 score is silently 0.
+    engine.initialize()?;
 
     let mut files = Vec::new();
     if let Err(err) = walk_dir(&args.dir, &mut files) {

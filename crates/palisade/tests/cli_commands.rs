@@ -279,6 +279,29 @@ mod scan {
     }
 
     #[test]
+    fn fails_with_the_install_hint_when_the_policy_enables_tier2_without_its_model() {
+        // Without `initialize()` the scan ran Tier 2 with no model loaded: every score 0, silently.
+        let dir = tempfile::tempdir().unwrap();
+        let policy = dir.path().join("policy.yaml");
+        let model_path = dir.path().join("no-model").to_string_lossy().replace('\\', "/");
+        std::fs::write(
+            &policy,
+            format!("version: \"1\"\ndetection:\n  tier2:\n    enabled: true\n    model_path: \"{model_path}\"\n"),
+        )
+        .unwrap();
+        let output = palisade(&[
+            "scan",
+            "testdata/fixtures/cli/benign-only",
+            "--format",
+            "json",
+            "--policy",
+            policy.to_str().unwrap(),
+        ]);
+        assert_eq!(output.status.code(), Some(1), "stdout: {}", stdout(&output));
+        assert!(stderr(&output).contains("Run: palisade tier2 install"), "{}", stderr(&output));
+    }
+
+    #[test]
     fn exits_1_when_scanning_a_directory_containing_a_blocking_injection() {
         let output = palisade(&["scan", "testdata/fixtures/cli/nested", "--format", "json"]);
         assert_eq!(output.status.code(), Some(1));
