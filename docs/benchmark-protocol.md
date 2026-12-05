@@ -43,8 +43,9 @@ timeline (PITFALLS P10.4). Each corpus carries a `train_overlap` field in its MA
 
 ### Snapshot pins (filled at Phase 3, 2026-09-07)
 
-C1-C3 are third-party corpora, snapshotted by `bench/fetch-corpora.mjs` at a pinned upstream
-revision and re-verified on every benchmark run (`src/bench/corpora.ts`, `verifyPin`) — a drifted
+C1-C3 are third-party corpora, snapshotted by `palisade benchmark fetch-corpora` (originally
+`bench/fetch-corpora.mjs`, whose output bytes it reproduces) at a pinned upstream revision and
+re-verified on every benchmark run (`crates/palisade/src/bench/corpora.rs`, `verify_pin`) — a drifted
 snapshot aborts the run instead of publishing a number under a stale provenance row.
 
 | # | Upstream | Pinned revision |
@@ -106,8 +107,10 @@ not a generalization result. This protocol makes contamination explicit:
 - **20% calibration / 80% eval**, partitioned with the pinned RNG seed `20260603` (recorded in
   each MANIFEST).
 - The **calibration split** fits the Tier 2 decision threshold and the fusion calibration **only**.
-- The **eval split** is read **only** by `bench/evaluate.ts`. A unit test asserts no other `bench/`
-  file reads from the eval partition (prevents train-on-test leakage).
+- The **eval split** is read **only** by the evaluator, `bench::evaluate::evaluate` in
+  `crates/palisade/src/bench/evaluate.rs` (before the Rust port: `bench/evaluate.ts`). A unit test
+  asserts no other benchmark source (the `bench` module, the `benchmark` command and the `bench*`
+  integration tests) reads from the eval partition (prevents train-on-test leakage).
 
 ---
 
@@ -148,8 +151,9 @@ No "X% accuracy" claim is published without paired precision / recall / FPR.
 ## 7. Reproducibility
 
 - sha256-pin the model commit, the tokenizer commit, and every corpus snapshot URL.
-- `palisade benchmark --emit-env` writes an `environment.json` per run (OS, Node, package versions,
-  effective `onnxruntime-node` version, hardware).
+- `palisade benchmark --emit-env` writes an `environment.json` per run (Palisade version, OS and
+  architecture, hardware, the effective ONNX Runtime version and the installed Tier 2 model; the TS
+  build recorded Node and its `onnxruntime-node`/transformers.js versions instead).
 - README footer records the hardware spec used for the published numbers.
 - A "Reproduce these numbers" section ships in the README so a third party can
   `git clone && npm run benchmark` and land within tolerance.
