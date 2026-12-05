@@ -1,7 +1,23 @@
 # Palisade: TypeScript → Rust migration spec
 
-**Status:** decided 2026-12-05. This is the contract for the port; build to it. The TypeScript tree at
-commit `d829a98` is the behavioural spec: when this document is silent, do what the TS code does.
+**Status:** decided 2026-12-05; **completed** 2026-12-05. The TypeScript tree at commit `d829a98` was the
+behavioural spec and has been deleted; read it with `git show d829a98:<path>`. This document is kept as the
+record of the decisions. Where the port departed from it, the next section says so and the code is right.
+
+## Where the port departed from this spec
+
+- **Guard placement.** `Guard` (port of `src/adapters/core.ts`) needs the request/response body code, so the
+  I/O-free parts of the proxy moved into `palisade-core`: `providers/`, `canary.rs` and `response_gate.rs`.
+  The guard's event logging is a caller-supplied callback, so core still never touches a database.
+  `streaming_gate.rs`, `egress_anomaly.rs`, `interceptor.rs`, `streaming.rs`, `server.rs` and `dashboard.rs`
+  stay in the binary.
+- **Offsets are UTF-16 code units**, as in TypeScript, not UTF-8 bytes (see Regex porting). The first port used
+  bytes, and Tier 1 dedup then disagreed with TS on some inputs, turning a TS block into a Rust warn.
+- **ONNX Runtime 1.21.0 from Microsoft's NuGet package** (`Microsoft.ML.OnnxRuntime`), not a GitHub release
+  archive. 1.21.0 is the runtime that produced the Tier 2 goldens, and the one package carries every
+  platform's library, hash-pinned. Extracting it added `zip`, `flate2` and `tar`; tests added `tempfile`.
+- **`serve` honours its `PALISADE_*` env vars.** The TS CLI let commander's flag defaults win over the env, so
+  most of them were silently ignored. The Rust CLI implements the documented order: flag > env > default.
 
 ## Goal
 
@@ -164,11 +180,12 @@ README, CONTRIBUTING and the docs for Rust.
 - Windows 11, Git Bash. Rust stable (1.100) with host `x86_64-pc-windows-gnu`; WinLibs gcc compiles the
   C parts (SQLite, aws-lc). MSVC is not installed, so nothing may require it (e.g. `ort`'s
   `download-binaries`). `cargo` is on PATH via a wrapper in `~/bin`.
-- All worktrees of this repo share `V:/GITHUB-REPO/Palisade/target` (the wrapper sets `CARGO_TARGET_DIR`),
-  so dependencies compile once. A "Blocking waiting for file lock" message means another worktree is
-  building: wait, don't delete the lock.
+- During the port, all worktrees shared one `CARGO_TARGET_DIR` so dependencies compiled once. Don't repeat
+  that: the CLI tests run `target/debug/palisade`, and with a shared dir one worktree's tests can run another
+  worktree's binary, so a pass proves nothing. Give each worktree its own target dir.
 - The pinned Tier 2 model is installed at `~/.cache/palisade/models/e6535ca4ce3ba852083e75ec585d7c8aeb4be4c5`.
-  The ONNX Runtime library is not; `palisade tier2 install` (or the Tier 2 task) fetches it.
+  `palisade tier2 install` also put ONNX Runtime 1.21.0 under `~/.cache/palisade/models/onnxruntime/`, so the
+  `#[ignore]`d real-model tests run here with `cargo test --workspace -- --ignored`.
 
 ## Rust conventions
 
