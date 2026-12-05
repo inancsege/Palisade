@@ -579,6 +579,24 @@ mod warmup {
         }
 
         #[test]
+        fn an_unloaded_model_gives_the_zero_result_and_warns_once() {
+            // Before initialize (the `palisade scan` bug) and after close, Tier 2 must not look
+            // like it ran: latency 0 is what the degraded checks in benchmark and redteam test.
+            let recorder = Recorder::default();
+            let fake = Fake::new();
+            let engine = fake.engine(&enabled());
+            let before: Vec<_> = recorder.run(|| (0..3).map(|_| engine.scan("text")).collect());
+            assert_eq!(before, vec![Tier2Result::default(); 3]);
+            let warnings = recorder.at(Level::WARN);
+            assert_eq!(warnings.len(), 1, "one warning, not one per scan: {warnings:?}");
+            assert!(warnings[0].contains("initialize"), "{warnings:?}");
+
+            engine.initialize().unwrap();
+            engine.close();
+            assert_eq!(engine.scan("text"), Tier2Result::default());
+        }
+
+        #[test]
         fn close_before_initialize_is_safe() {
             let fake = Fake::new();
             fake.engine(&enabled()).close();

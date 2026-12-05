@@ -17,7 +17,7 @@ pub mod tokenizer;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Instant;
 
@@ -88,6 +88,8 @@ pub struct Tier2Engine {
     model: RwLock<Option<Arc<dyn Tier2Model>>>,
     /// Whether `initialize` has run; the lock also serializes `initialize` and `close`.
     initialized: Mutex<bool>,
+    /// Whether a scan already warned that the model is not loaded (warned once per engine).
+    warned_unloaded: AtomicBool,
 }
 
 impl Tier2Engine {
@@ -100,6 +102,7 @@ impl Tier2Engine {
             loader: Box::new(load_model),
             model: RwLock::new(None),
             initialized: Mutex::new(false),
+            warned_unloaded: AtomicBool::new(false),
         }
     }
 
@@ -201,10 +204,20 @@ impl Tier2Scan for Tier2Engine {
     /// Score RAW (un-normalized, D05) text. Honors the never-fail contract (T2-12) and the
     /// inflight cap (T2-11):
     /// - disabled / no model → `{ calibrated_confidence: 0, latency_ms: 0 }` immediately;
+    /// - enabled but not loaded (before `initialize`, after `close`) → the same, warned once;
     /// - cap reached → the same zero result immediately (debug-logged), no inference runs;
     /// - inference error or panic → `{ calibrated_confidence: 0, latency_ms }`, warn-logged.
     fn scan(&self, raw_text: &str) -> Tier2Result {
         if self.model_dir().is_none() {
+            return Tier2Result::default();
+        }
+        if self.model.read().unwrap_or_else(PoisonError::into_inner).is_none() {
+            if !self.warned_unloaded.swap(true, Ordering::Relaxed) {
+                tracing::warn!(
+                    "Tier 2 is enabled but its model is not loaded (initialize() not called, or \
+                     close() already ran); continuing with Tier 1 alone"
+                );
+            }
             return Tier2Result::default();
         }
         let Some(_slot) = self.try_acquire() else {
