@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const FIXTURES_DIR = resolve(import.meta.dirname, '../fixtures');
+const FIXTURES_DIR = resolve(import.meta.dirname, '../../testdata/fixtures');
 
 export function loadFixture(relativePath: string): string {
   return readFileSync(resolve(FIXTURES_DIR, relativePath), 'utf-8');

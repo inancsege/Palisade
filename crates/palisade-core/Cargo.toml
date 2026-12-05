@@ -1,0 +1,37 @@
+[package]
+name = "palisade-core"
+description = "Prompt injection detection, policy and in-process guard for Palisade (no network, no database, no async runtime)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["tier2"]
+# Tier 2 local ML classifier: ONNX Runtime (loaded at run time) plus the HF tokenizer.
+tier2 = ["dep:ort", "dep:tokenizers"]
+
+[dependencies]
+base64.workspace = true
+getrandom.workspace = true
+jiff.workspace = true
+ort = { workspace = true, optional = true }
+percent-encoding.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde-saphyr.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokenizers = { workspace = true, optional = true }
+tracing.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

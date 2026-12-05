@@ -21,7 +21,7 @@ describe('CLI smoke (built dist)', () => {
   it('palisade scan exits 0 on a benign directory and outputs JSON with files+results keys', () => {
     const result = spawnSync(
       process.execPath,
-      [distCli, 'scan', 'test/fixtures/cli/benign-only', '--format', 'json'],
+      [distCli, 'scan', 'testdata/fixtures/cli/benign-only', '--format', 'json'],
       { encoding: 'utf-8', timeout: 10_000 },
     );
     expect(result.status).toBe(0);

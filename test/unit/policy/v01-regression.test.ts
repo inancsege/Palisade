@@ -8,14 +8,14 @@ import type { PolicyConfig } from '../../../src/types/policy.js';
 /**
  * Backward-compatibility regression suite (D2-11, D18; ROADMAP success criterion 3).
  *
- * Every v0.1-shaped policy fixture under `test/policy/fixtures/v01/` MUST validate and merge
+ * Every v0.1-shaped policy fixture under `testdata/policy/v01/` MUST validate and merge
  * under the v0.2 schema. The suite enumerates fixtures DYNAMICALLY via `readdirSync`, so dropping
  * a new fixture into the directory auto-extends coverage and a fixture can never be silently
  * skipped. If a v0.2 schema change ever stopped accepting a v0.1 policy, `loadPolicy` throws and
  * the corresponding case fails — that is the tamper gate for T-02-04-T.
  */
 
-const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../policy/fixtures/v01');
+const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../../testdata/policy/v01');
 
 function v01Fixtures(): string[] {
   return readdirSync(FIXTURE_DIR).filter((f) => f.endsWith('.yaml') || f.endsWith('.yml'));

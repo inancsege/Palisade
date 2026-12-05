@@ -10,7 +10,7 @@ import { runCli, stripAnsi } from '../../helpers/cli.js';
 describe('scan command (CLIT-01)', () => {
   it('exits 0 with empty results when scanning a benign directory in JSON format', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli/benign-only',
+      'testdata/fixtures/cli/benign-only',
       '--format',
       'json',
     ]);
@@ -23,7 +23,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('exits 1 when scanning a directory containing a blocking injection', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli/nested',
+      'testdata/fixtures/cli/nested',
       '--format',
       'json',
     ]);
@@ -38,7 +38,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('walks nested directories recursively', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli',
+      'testdata/fixtures/cli',
       '--format',
       'json',
     ]);
@@ -53,7 +53,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('skips zero-byte files (content.length === 0 branch)', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli',
+      'testdata/fixtures/cli',
       '--format',
       'json',
     ]);
@@ -67,7 +67,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('prints text-format banner and summary when --format is omitted', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli/benign-only',
+      'testdata/fixtures/cli/benign-only',
     ]);
     expect(exitCode).toBe(0);
     const plain = stripAnsi(stdout);
@@ -78,7 +78,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('prints text-format BLOCK marker when scanning injection content', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli/nested',
+      'testdata/fixtures/cli/nested',
     ]);
     expect(exitCode).toBe(1);
     const plain = stripAnsi(stdout);
@@ -89,7 +89,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('exits 1 with a stderr error message when the directory does not exist', async () => {
     const { exitCode, stderr } = await runCli(scanCommand, [
-      'test/fixtures/__definitely_does_not_exist__',
+      'testdata/fixtures/__definitely_does_not_exist__',
     ]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('Error reading directory');
@@ -97,7 +97,7 @@ describe('scan command (CLIT-01)', () => {
 
   it('loads policy from --policy <path> when provided', async () => {
     const { exitCode, stdout } = await runCli(scanCommand, [
-      'test/fixtures/cli/benign-only',
+      'testdata/fixtures/cli/benign-only',
       '--policy',
       'policy.example.yaml',
       '--format',
