@@ -151,7 +151,7 @@ fn defaults_as_effective_caps(d: &CapabilityDefaults) -> EffectiveCapabilities {
     }
 }
 
-/// A tier-3 match. `length` is the UTF-8 byte length of `matched_text`, like every
+/// A tier-3 match. `length` is the UTF-16 length of `matched_text`, like every
 /// [`PatternMatch`].
 fn make_match(
     category: PatternCategory,
@@ -166,7 +166,7 @@ fn make_match(
         category,
         confidence: 1.0,
         weight: 1.0,
-        length: matched_text.len(),
+        length: matched_text.encode_utf16().count(),
         matched_text,
         offset: 0,
     }
@@ -359,6 +359,14 @@ mod tests {
             Tier3Engine::new(&policy).evaluate(&[call("get-weather", json!({"city": "Paris"}))]);
         assert_eq!(r.action, VerdictAction::Warn);
         assert_eq!(r.matches.len(), 1);
+    }
+
+    #[test]
+    fn match_length_counts_utf16_units_like_ts() {
+        // TS `matchedText.length`: é is 1 unit (2 bytes), the emoji 2 units (4 bytes).
+        let policy = policy_with(|p| p.detection.tier3.unknown_tool = UnknownToolAction::Warn);
+        let r = Tier3Engine::new(&policy).evaluate(&[call("m\u{e9}t\u{e9}o\u{1F600}", json!({}))]);
+        assert_eq!((r.matches[0].offset, r.matches[0].length), (0, 7));
     }
 
     #[test]

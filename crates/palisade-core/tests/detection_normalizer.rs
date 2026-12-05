@@ -374,7 +374,7 @@ mod leet_speak {
         let decoded = decode_leet_speak(input).unwrap();
         assert_eq!(decoded.encoding, Encoding::Leet);
         assert_eq!(decoded.original_offset, 0);
-        assert_eq!(decoded.original_length, input.len());
+        assert_eq!(decoded.original_length, 7); // UTF-16 units, as TS `input.length`
     }
 
     #[test]

@@ -99,7 +99,8 @@ impl fmt::Display for PatternCategory {
     }
 }
 
-/// One pattern hit. `offset`/`length` are UTF-8 byte offsets (UTF-16 code units in TS).
+/// One pattern hit. `offset`/`length` are UTF-16 code units (JavaScript string indices), as in
+/// TS; slice a Rust `str` with them only after converting to bytes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PatternMatch {
@@ -117,9 +118,9 @@ pub struct PatternMatch {
     pub weight: f64,
     /// The matched text.
     pub matched_text: String,
-    /// Byte offset of the match in the scanned text.
+    /// Offset of the match in the scanned text, in UTF-16 code units.
     pub offset: usize,
-    /// Byte length of the match.
+    /// Length of the match in UTF-16 code units.
     pub length: usize,
 }
 

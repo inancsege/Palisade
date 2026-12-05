@@ -87,7 +87,7 @@ description. JavaScript regexes here are non-`u` mode, which differs from Rust's
 - JS `\b` → `(?-u:\b)`; JS `\w` → `[0-9A-Za-z_]`; JS `\d` → `[0-9]`. Rust's Unicode `\s` is fine.
 - Flags: `i` → `(?i)`, `m` → `(?m)`, `s` → `(?s)`. Every JS pattern that used `g` is scanned with `find_iter`; one without `g` takes the first match only (mirror `runPatterns`).
 - The one lookahead pattern, `encoded:mixed-script-suspicious` (`(?=\S*[A-Za-z])(?=\S*[\u0400-\u04FF])\S{4,}`), matches a maximal non-space run of length ≥ 4 that contains both a Latin and a Cyrillic letter. Implement exactly that (scan `\S{4,}` runs, keep those containing both) behind the same pattern id. Do not pull in `fancy-regex` for it.
-- Offsets and lengths are UTF-8 byte offsets in Rust (they were UTF-16 code units in JS). Dedup keys on them, so dedup behaviour is unchanged. `max_input_length` truncation counts `char`s.
+- `PatternMatch.offset`/`length` and `DecodedInput.original_offset`/`original_length` are UTF-16 code units, as in JS: convert the regex's byte range where a match is produced (normalized text, decoded runs, the leet variant, Tier 3). Why: dedup keys on `(patternId, offset, length)` and mixes offsets in the normalized text with offsets of encoded runs in the raw text, so byte offsets collide on different inputs than TS (`"\u{fb03} %2E%2E%2Ex\u{436}"` lost a 0.9 `[url decoded]` match and dropped from block to warn); the serialized JSON then also matches TS. Never slice a Rust `str` with these values without converting back to bytes. `max_input_length` truncation counts `char`s.
 
 ## Tier 2 runtime
 
