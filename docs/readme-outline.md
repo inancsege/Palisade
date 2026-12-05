@@ -1,5 +1,7 @@
 # README Revamp — Section Outline (FOUND-08)
 
+> **Historical record.** Written when Palisade was implemented in TypeScript; the implementation is now Rust (see `docs/rust-migration.md`), so the paths, scripts and tooling below are as they were then (`npm run benchmark` is now `palisade benchmark`).
+
 > Section skeleton for the Phase 5 publication-grade README. Structure is locked here; **all
 > numbers are marked `[pending Phase 3]`** and filled after the benchmark runs. Credibility-first:
 > contamination explicit, limitations co-located with numbers.

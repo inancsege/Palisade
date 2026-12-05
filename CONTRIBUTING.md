@@ -9,68 +9,86 @@ especially valuable — but tooling, tests, and docs are all welcome.
 
 ## Prerequisites
 
-- **Node.js >= 20** (the project uses native `fetch`, `node:` imports, and ESM)
-- **npm**
+- **Rust stable** via [rustup](https://rustup.rs), with the `rustfmt` and `clippy` components
+  (`rustup component add rustfmt clippy`). The workspace uses edition 2024.
+- **A C compiler.** The bundled SQLite (`rusqlite`) and the TLS crypto backend are compiled from C:
+  any of gcc, clang or MSVC. On Windows either toolchain works — MSVC build tools, or the GNU
+  toolchain with gcc.
 
 ## Setup
 
 ```bash
 git clone https://github.com/inancsege/Palisade.git
 cd Palisade
-npm install
-npm run build
+cargo build
 ```
 
-The CLI runs from the build output. To get the `palisade` command from your checkout:
+To get the `palisade` command from your checkout:
 
 ```bash
-npm link                       # symlinks the `palisade` bin to this checkout
+cargo install --path crates/palisade   # installs `palisade` into ~/.cargo/bin
 palisade --help
-# …or run it directly without linking:
-node dist/cli/index.js --help
+# …or run it without installing:
+cargo run -p palisade -- --help
 ```
-
-> **Note:** the `palisade` name on the public npm registry belongs to an unrelated package,
-> so install from source as above rather than `npm install -g palisade`.
 
 ## Running the checks
 
-All of these must pass before you open a PR:
+All three must pass before you open a PR; CI runs exactly these on Linux, macOS and Windows:
 
 ```bash
-npm test               # unit suite (vitest)
-npm run typecheck      # tsc --noEmit (strict mode)
-npm run lint           # eslint src/
-npm run test:coverage  # unit suite with the 80% line-coverage gate enforced
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-Optional, **model-gated** (only relevant if you touch Tier 2 and have run `palisade tier2 install`):
+Optional, **model-gated** (only relevant if you touch Tier 2; needs the model and ONNX Runtime that
+`palisade tier2 install` fetches, or a runtime library named by `ORT_DYLIB_PATH`):
 
 ```bash
-npm run test:integration   # real-model Tier 2 tests; skips cleanly without PALISADE_MODELS_DIR
+cargo test --workspace -- --ignored   # real-model Tier 2 tests, the Tier 2 golden and the corpus fetch
 ```
+
+These are `#[ignore]`d by default because they need the pinned ~700 MB model (and, for the corpus
+fetch, the network); CI does not run them.
+
+## How the tests are organized
+
+- **Unit tests** sit beside the code, in a `#[cfg(test)]` module at the bottom of the file.
+- **Integration tests** live in each crate's `tests/` directory: `crates/palisade-core/tests/`
+  (detection, patterns, policy loading, Tier 2) and `crates/palisade/tests/` (CLI commands, the
+  proxy against an in-process mock upstream, the event store, the benchmark). Shared proxy test
+  helpers are in `crates/palisade/tests/common/`.
+- **Golden tests** pin behaviour to the TypeScript implementation that preceded the Rust port:
+  `tier1_golden.rs` replays `testdata/golden/tier1.jsonl` exactly, and `tier2_golden.rs` replays
+  `testdata/golden/tier2.jsonl` within tolerance (model-gated). See `testdata/golden/README.md`.
+- **Test data** lives under `testdata/`: `fixtures/` (benign and injection samples, CLI scan
+  trees), `policy/v01/` (policy files every version must keep loading), `store/` (a database the
+  TypeScript build wrote, which must keep opening), `golden/`.
+- Tests ported from the TypeScript suite carry a `// Ported from: test/...` comment naming the
+  file they replace.
 
 ## Code style
 
-- **Prettier** (`.prettierrc`): semicolons, single quotes, trailing commas, 100-column width,
-  2-space indent. Format before committing.
-- **TypeScript strict**, **ESM-only**. All internal imports use the `.js` extension suffix
-  (Node16 resolution) — e.g. `import { x } from './foo.js'`.
-- **Named exports only** — no default exports anywhere.
-- **File names** are lowercase kebab-case (`role-markers.ts`).
-- Keep new dependencies minimal — prefer what's already in `package.json`.
+- **rustfmt** (`rustfmt.toml`: 100-column width). Run `cargo fmt --all` before committing.
+- **clippy** with `-D warnings`: fix the lint, or `#[expect(..., reason = "...")]` it with a reason.
+- `unsafe` code is forbidden in both crates. No `unwrap()`/`expect()` on input-derived data outside
+  tests.
+- Public items get a one-line doc comment (`missing_docs` is on).
+- Keep new dependencies minimal — prefer what the workspace already declares in the root
+  `Cargo.toml` `[workspace.dependencies]`, and give the reason for a new one in the commit message.
 
 ## Project layout
 
-| Path             | What lives there                                                                    |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `src/detection/` | Detection engine — Tier 1 regex patterns, Tier 2 ML classifier, scorer, verdict     |
-| `src/proxy/`     | HTTP reverse proxy + provider parsers (Anthropic / OpenAI)                          |
-| `src/policy/`    | Policy YAML loader, JSON-Schema validation, defaults                                |
-| `src/logging/`   | sql.js (WASM SQLite) event database + logger                                        |
-| `src/cli/`       | The `palisade` CLI commands (`serve`, `scan`, `audit`, `report`, `claude`, `tier2`) |
-| `src/types/`     | Shared TypeScript types                                                             |
-| `test/`          | `test/unit/**` (in the coverage gate) and `test/integration/**`                     |
+| Path                           | What lives there                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `crates/palisade-core/`        | Library: detection engine (Tier 1 patterns, Tier 2 ML classifier, Tier 3), policy, `Guard`. No network, database or async runtime |
+| `crates/palisade/src/proxy/`   | HTTP reverse proxy (tokio/axum), streaming, response gates, dashboard                              |
+| `crates/palisade/src/store/`   | SQLite (rusqlite) event log and skill trust                                                        |
+| `crates/palisade/src/cli/`     | The `palisade` commands (`serve`, `scan`, `audit`, `report`, `claude`, `tier2`, `benchmark`, `integrate`) |
+| `crates/palisade/src/bench/`   | The pre-registered benchmark                                                                       |
+| `testdata/`                    | Fixtures, policy files, golden outputs                                                             |
+| `bench/`                       | Benchmark corpora (sha256-pinned) and results                                                      |
 
 ## Pull requests
 
@@ -80,7 +98,7 @@ npm run test:integration   # real-model Tier 2 tests; skips cleanly without PALI
    the encoded-payload decoder"_).
 3. Add or update tests for any behavior change. New detection patterns need a positive-match test
    and must not regress the false-positive suite.
-4. Make sure `npm test`, `npm run typecheck`, and `npm run lint` all pass.
+4. Make sure the three checks above all pass.
 5. Open the PR against `main` with a clear description of _what_ changed and _why_.
 
 ## Reporting security vulnerabilities

@@ -1,5 +1,7 @@
 # sql.js Additive-Migration Smoke — Result Memo (FOUND-07)
 
+> **Historical record.** Written when Palisade was implemented in TypeScript; the implementation is now Rust (see `docs/rust-migration.md`), so the paths, scripts and tooling below are as they were then (the event log is now `rusqlite`, in `crates/palisade/src/store/`).
+
 > Proves a **v0.1-era `palisade.db` survives the additive v0.2 schema migration with zero data
 > loss** before any production migration is written. Read-only de-risking for the D19 migration that
 > Phase 2 will put into `src/logging/database.ts`. Script: `scratch/sqljs-migration.mjs` (gitignored;

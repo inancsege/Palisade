@@ -3,8 +3,9 @@
 > **FOUND-02.** Records the candidate Tier 2 models' licenses, training-dataset provenance, and a
 > written compatibility assessment. Both bake-off candidates are documented here; the winner
 > (or the D04 cancel decision) is recorded in `docs/tier2-bakeoff.md` (plan 1-02). This document
-> is **finalized** in Phase 5 (DOC-11) and shipped next to the model artifact as
-> `dist/tier2/MODEL_ATTRIBUTION.md`.
+> is **finalized** in Phase 5 (DOC-11) and is the model's attribution record. Palisade does not
+> bundle the model: `palisade tier2 install` downloads it from its own Hugging Face repo at the
+> pinned commit into the local model cache.
 
 **Status:** Registered 2026-06-03; **chosen model decided 2026-06-06** by the FOUND-03 bake-off
 (`docs/tier2-bakeoff.md`): **`protectai/deberta-v3-base-prompt-injection-v2`** (paraphrase
@@ -54,13 +55,17 @@ in `crates/palisade-core/src/detection/tier2/model_cache.rs` (`MODEL_SHA`, `MODE
 > The two LFS files (`onnx/model.onnx`, `onnx/spm.model`) carry their sha256 as the HF `lfs.oid`;
 > the small JSON blobs were sha256'd from the pinned-commit download (their git-blob oids are SHA-1,
 > not sha256, so the content digest is recorded here). The install lays the tokenizer/config JSON at
-> the model-dir root and the weights under `onnx/` (the transformers.js local-model layout).
+> the model-dir root and the weights under `onnx/` (the layout the TypeScript build's transformers.js
+> expected, kept so existing installs stay valid), under `<cache-root>/<MODEL_SHA>/`. The cache root
+> is `PALISADE_MODELS_DIR`, else `$XDG_CACHE_HOME/palisade/models`, else `~/.cache/palisade/models`.
 
 ### ONNX Runtime (the inference library)
 
 Tier 2 loads ONNX Runtime at run time (`ort` with `load-dynamic`; the `palisade` binary does not link
-it). The library is located through `ORT_DYLIB_PATH`, then the pinned release installed under
-`<cache-root>/onnxruntime/<version>/`. The `ort` build requests C API version 17, so any ONNX Runtime
+it). `palisade tier2 install` installs it next to the model, and Tier 2 runs the model on it directly,
+with the `tokenizers` crate reading the model's `tokenizer.json` (the TypeScript build used
+`onnxruntime-node` through transformers.js instead). The library is located through `ORT_DYLIB_PATH`,
+then the pinned release installed under `<cache-root>/onnxruntime/<version>/`. The `ort` build requests C API version 17, so any ONNX Runtime
 1.17 or newer loads.
 
 **Pin: ONNX Runtime 1.21.0 from Microsoft's NuGet package** (`ORT_RELEASE` in `model_cache.rs`).
@@ -133,8 +138,9 @@ which permit redistribution **provided attribution is preserved**.
 **Conclusion: compatible.** Palisade may redistribute / reference the ONNX model artifact under
 Apache-2.0, and satisfies the CC-BY-3.0/4.0 attribution requirement by:
 
-1. Shipping this provenance file (finalized) as `dist/tier2/MODEL_ATTRIBUTION.md` next to the model
-   artifact (DOC-11).
+1. Keeping this provenance file (finalized, DOC-11) in the repository. Palisade does not
+   redistribute the weights: `palisade tier2 install` fetches them from the model's own Hugging Face
+   repo, which carries the model card and its license.
 2. Naming the model, its base model, and the attribution-required training datasets in the README
    and BENCHMARK.md.
 

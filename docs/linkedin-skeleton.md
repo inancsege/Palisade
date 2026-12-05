@@ -1,5 +1,7 @@
 # LinkedIn Post — Draft Skeleton (FOUND-08)
 
+> **Historical record.** Written when Palisade was implemented in TypeScript; the implementation is now Rust (see `docs/rust-migration.md`), so the paths, scripts and tooling below are as they were then (`npm run benchmark` is now `palisade benchmark`).
+
 > Structure for the Phase 5 LinkedIn launch post. **Credibility-first, not accuracy-first.** Leads
 > with limitations framing; every number is `[pending Phase 3/5]`. Narrative: "transparent
 > reverse-proxy, three-tier defense, reproducible benchmark, honest about contamination."
