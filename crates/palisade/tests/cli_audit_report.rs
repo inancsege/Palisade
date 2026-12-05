@@ -8,13 +8,21 @@ use palisade::store::{NewEvent, Store};
 use palisade_core::{EventType, PatternCategory, PatternMatch, VerdictAction};
 use serde_json::Value;
 
+fn command(args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_palisade"));
+    command.args(args).env("NO_COLOR", "1").env_remove("PALISADE_LOG_LEVEL");
+    command
+}
+
 fn palisade(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_palisade"))
-        .args(args)
-        .env("NO_COLOR", "1")
-        .env_remove("PALISADE_LOG_LEVEL")
-        .output()
-        .unwrap()
+    command(args).output().unwrap()
+}
+
+/// Run a command that must succeed in `dir` with no `PALISADE_DB` set, and parse its JSON.
+fn run_json_in(dir: &Path, args: &[&str]) -> Value {
+    let output = command(args).current_dir(dir).env_remove("PALISADE_DB").output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{args:?} failed: {}", stderr(&output));
+    json(&stdout(&output))
 }
 
 fn stdout(output: &Output) -> String {
@@ -41,7 +49,11 @@ type Seed<'a> = (&'a str, VerdictAction, f64, Option<&'a str>);
 
 /// A database file seeded through the store, as the TS tests seeded through `EventLogger`.
 fn seed_file_db(dir: &Path, events: &[Seed<'_>]) -> PathBuf {
-    let path = dir.join("seeded.db");
+    seed_db(dir.join("seeded.db"), events)
+}
+
+/// [`seed_file_db`] at `path`.
+fn seed_db(path: PathBuf, events: &[Seed<'_>]) -> PathBuf {
     let store = Store::open(&path).unwrap();
     for &(request_id, action, threat_score, pattern_id) in events {
         let event_type = match action {
@@ -169,6 +181,15 @@ mod audit {
         let db = seed_file_db(dir.path(), &[("r-a", Block, 0.85, None), ("r-b", Allow, 0.1, None)]);
         let parsed = json(&run_ok(&["audit", "--db", arg(&db), "--format", "json"]));
         assert_eq!(parsed["totalRequests"], 2);
+    }
+
+    #[test]
+    fn uses_default_db_palisade_db_in_the_working_directory_when_flag_is_omitted() {
+        let dir = tempfile::tempdir().unwrap();
+        seed_db(dir.path().join("palisade.db"), &[("r-a", Block, 0.85, None)]);
+        let parsed = run_json_in(dir.path(), &["audit", "--format", "json"]);
+        assert_eq!(parsed["totalRequests"], 1);
+        assert_eq!(parsed["blockedCount"], 1);
     }
 }
 
@@ -300,6 +321,15 @@ mod report {
         assert!(plain.contains("Top Triggered Patterns:"), "{plain}");
         // The count line is "    3x  override:ignore" (count padded to 5, then "x  " and the id).
         assert!(plain.contains("\n        3x  override:ignore\n"), "{plain}");
+    }
+
+    #[test]
+    fn uses_default_db_palisade_db_in_the_working_directory_when_flag_is_omitted() {
+        let dir = tempfile::tempdir().unwrap();
+        seed_db(dir.path().join("palisade.db"), &[("r-a", Warn, 0.55, None)]);
+        let parsed = run_json_in(dir.path(), &["report", "--format", "json"]);
+        assert_eq!(parsed["summary"]["totalRequests"], 1);
+        assert_eq!(parsed["recentEvents"][0]["request_id"], "r-a");
     }
 }
 
@@ -475,6 +505,36 @@ mod time_window {
         let month = report("30d");
         assert_eq!(month["summary"]["totalRequests"], 2);
         assert_eq!(request_ids(&month), ["new", "old"]);
+    }
+
+    /// Events 20 hours, 26 hours, 6 days and 8 days old: either side of 24h and of 7d.
+    fn seed_either_side_of_24h_and_7d(dir: &Path) -> PathBuf {
+        let ages = [("20h", 20), ("26h", 26), ("6d", 6 * 24), ("8d", 8 * 24)];
+        let seeds: Vec<Seed<'_>> =
+            ages.iter().map(|&(id, _)| (id, VerdictAction::Allow, 0.1, None)).collect();
+        let db = seed_file_db(dir, &seeds);
+        let now = Timestamp::now();
+        let times: Vec<_> =
+            ages.iter().map(|&(id, h)| (id, now - SignedDuration::from_hours(h))).collect();
+        set_timestamps(&db, &times);
+        db
+    }
+
+    #[test]
+    fn audit_without_since_covers_the_last_24h() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = seed_either_side_of_24h_and_7d(dir.path());
+        let parsed = json(&run_ok(&["audit", "--db", arg(&db), "--format", "json"]));
+        assert_eq!(parsed["totalRequests"], 1);
+    }
+
+    #[test]
+    fn report_without_since_covers_the_last_7d() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = seed_either_side_of_24h_and_7d(dir.path());
+        let parsed = json(&run_ok(&["report", "--db", arg(&db), "--format", "json"]));
+        assert_eq!(parsed["summary"]["totalRequests"], 3);
+        assert_eq!(request_ids(&parsed), ["20h", "26h", "6d"]);
     }
 
     #[test]
