@@ -307,7 +307,7 @@ on every run, so a drifted corpus aborts the run rather than quietly changing a 
 │  └─────────────────────────────────────────────────────┘   │
 ├────────────────────────────────────────────────────────────┤
 │  Dashboard (optional)     │    CLI: palisade scan/serve    │
-│  Real-time threat feed    │    palisade audit <skill_dir>  │
+│  Real-time threat feed    │    palisade audit --since 24h  │
 │  Skill trust scoreboard   │    palisade report             │
 └────────────────────────────────────────────────────────────┘
 ```
