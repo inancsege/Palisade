@@ -3,3 +3,6 @@
 # checkout and fail the pin, so these files are never normalized.
 bench/corpora/**/*.jsonl -text
 bench/corpus/*.jsonl -text
+
+# Golden parity files are compared byte-for-byte by the Rust tests.
+testdata/golden/*.jsonl -text

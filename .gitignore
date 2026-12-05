@@ -14,3 +14,5 @@ scratch/
 .planning/
 .claude/
 CLAUDE.md
+# Rust
+/target/
