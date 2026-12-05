@@ -1,6 +1,6 @@
 //! Tier 2 golden parity, fused half (`docs/rust-migration.md` § Parity and tests, item 3): for
 //! every row of `testdata/golden/tier2.jsonl`, `DetectionEngine` with Tier 2 on and
-//! `ambiguous_band: [0, 1]` (the policy `generate.ts` used) reproduces `tier1Score` within 1e-9,
+//! `ambiguous_band: [0, 1]` (the policy the golden generator used) reproduces `tier1Score` within 1e-9,
 //! `fusedOverall` within 1e-3 and the fused `action`. The `Tier2Engine` half (`calibratedConfidence`
 //! and `raw`) is `crates/palisade-core/tests/tier2_golden.rs`.
 //!

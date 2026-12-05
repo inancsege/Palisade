@@ -1,5 +1,5 @@
 //! Tier 1 parity with the TypeScript implementation: every row of `testdata/golden/tier1.jsonl`
-//! (captured from d829a98 by `testdata/golden/generate.ts`) must produce the same normalized,
+//! (captured from d829a98; see `testdata/golden/README.md`) must produce the same normalized,
 //! decoded and leet text, the same match multiset, the same threat score (floats within 1e-9)
 //! and the same action under the default policy.
 //!
