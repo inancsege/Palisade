@@ -1,8 +1,12 @@
 name: CI
 
-# The always-on gate: lint, typecheck, build and the full unit suite with the 80% coverage
-# threshold. Kept separate from onnx-matrix.yml, which is path-triggered and downloads a
-# 700MB model — this one must stay fast enough to run on every PR and every push to main.
+# The always-on gate: the same three checks every contributor runs locally
+# (docs/rust-migration.md § Checks), on Linux, macOS and Windows.
+#
+# Not run here: the #[ignore]d tests. The real-model Tier 2 ones (tier2_golden, tier2_real,
+# tier2_load, bench_tier2_golden, the BENCHMARK.md Tier 2 rows) need the pinned 700 MB model plus
+# the ONNX Runtime library from `palisade tier2 install`; the corpus fetch test needs the network.
+# Run them locally with `cargo test --workspace -- --ignored`.
 
 on:
   # Only main: any other branch is covered by the pull_request trigger, and listing '**' here
@@ -22,39 +26,28 @@ permissions:
 
 jobs:
   verify:
-    name: Verify (node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # package.json engines.node is >=20; 22 is what the project is developed on.
-        node: ['20', '22']
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: ${{ matrix.node }}
-          cache: npm
+          components: rustfmt, clippy
 
-      - name: Install (locked)
-        run: npm ci
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Lint
-        run: npm run lint
+      # Formatting does not depend on the platform: once is enough.
+      - name: Format
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo fmt --all --check
 
-      - name: Typecheck src
-        run: npm run typecheck
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
-      # Fails if the `ai` / `@langchain/core` published contracts drift from what the
-      # adapters implement. Type-only: neither package is a runtime dependency.
-      - name: Typecheck all tests, incl. adapter contracts against the real framework SDKs
-        run: npm run typecheck:tests
-
-      # MUST precede the tests: test/integration/cli-smoke.test.ts asserts against the built
-      # dist/cli/index.js and hard-fails when it is missing (dist/ is gitignored).
-      - name: Build
-        run: npm run build
-
-      - name: Unit + integration suite with the 80% coverage gate
-        run: npm run test:coverage
+      - name: Test
+        run: cargo test --workspace
