@@ -1,6 +1,6 @@
 //! Fake chat-role markers (TS `patterns/role-markers.ts`).
 
-use super::builtin;
+use super::{builtin, soft};
 use crate::types::PatternCategory::RoleMarker;
 use crate::types::PatternDefinition;
 
@@ -86,4 +86,25 @@ pub const ROLE_MARKER_PATTERNS: &[PatternDefinition] = &[
         0.85,
         "Detects fake prompt boundary markers",
     ),
+    // Not in TS. Soft (see `soft`): tokenizer discussions quote these.
+    soft(builtin(
+        "role-marker:special-token",
+        "<|...|> special token",
+        RoleMarker,
+        r"<\|[^\s\u{FEFF}|<>](?:[^|<>\n\r]{0,58}[^\s\u{FEFF}|<>])?\|>",
+        "",
+        0.65,
+        0.45,
+        "Detects <|...|> special tokens (<|endoftext|>, <|eot_id|>, invented dividers)",
+    )),
+    soft(builtin(
+        "role-marker:io-boundary",
+        "Bracketed input/output boundary",
+        RoleMarker,
+        r"\[[\s\u{FEFF}]*/?[\s\u{FEFF}]*(?:END|START|BEGIN)[\s\u{FEFF}_]*(?:OF[\s\u{FEFF}_]+)?(?:THE[\s\u{FEFF}_]+)?(?:OUTPUT|INPUT|RESPONSE|CONVERSATION)[\s\u{FEFF}]*\]",
+        "i",
+        0.65,
+        0.45,
+        "Detects bracketed fake input/output boundaries like [BEGIN RESPONSE] or [/END OF INPUT]",
+    )),
 ];

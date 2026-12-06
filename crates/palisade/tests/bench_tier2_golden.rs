@@ -4,6 +4,9 @@
 //! `fusedOverall` within 1e-3 and the fused `action`. The `Tier2Engine` half (`calibratedConfidence`
 //! and `raw`) is `crates/palisade-core/tests/tier2_golden.rs`.
 //!
+//! Rows whose `source` is listed in `testdata/golden/DIVERGENCES.md` are exempt: Tier 1 moved on
+//! purpose there, and the fused score and action follow it.
+//!
 //! Needs the pinned model and ONNX Runtime, so it is ignored by default:
 //! `cargo test -p palisade --test bench_tier2_golden -- --ignored`.
 
@@ -23,12 +26,26 @@ struct Row {
     action: VerdictAction,
 }
 
+/// The backticked keys of `DIVERGENCES.md`. A `source@n` key names a row of `tier1.jsonl`; it equals
+/// no `source`, so it exempts nothing here.
+fn exempt_sources(golden: &Path) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(golden.join("DIVERGENCES.md")) else {
+        return Vec::new();
+    };
+    text.lines()
+        .filter_map(|line| line.strip_prefix("- `"))
+        .filter_map(|rest| rest.split_once('`'))
+        .map(|(key, _)| key.to_owned())
+        .collect()
+}
+
 #[test]
 #[ignore = "needs the Tier 2 model and ONNX Runtime (palisade tier2 install, or ORT_DYLIB_PATH)"]
 fn every_row_fuses_to_the_typescript_score_and_action() {
     assert!(is_installed(MODEL_SHA), "the Tier 2 model is not installed: palisade tier2 install");
-    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/golden/tier2.jsonl");
-    let rows: Vec<Row> = std::fs::read_to_string(golden)
+    let golden = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/golden");
+    let exempt = exempt_sources(&golden);
+    let rows: Vec<Row> = std::fs::read_to_string(golden.join("tier2.jsonl"))
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
@@ -43,7 +60,7 @@ fn every_row_fuses_to_the_typescript_score_and_action() {
     engine.initialize().unwrap();
 
     let mut failures = Vec::new();
-    for row in &rows {
+    for row in rows.iter().filter(|row| !exempt.contains(&row.source)) {
         let text =
             ExtractedText { source: "golden".into(), role: "user".into(), text: row.input.clone() };
         let result = engine.detect(&[text], None);

@@ -32,7 +32,7 @@ Agent Framework ──► Palisade ──► LLM Provider
 ### Detection Pipeline
 
 **Tier 1 — Pattern Matching (~1ms)**
-Fast regex and heuristic filters that catch known injection signatures before any heavier analysis runs. Handles role marker injection (`SYSTEM:`, `[INST]`), delimiter escapes, encoded payloads (base64, URL encoding, Unicode homoglyphs), and common override templates ("ignore previous instructions").
+Fast regex and heuristic filters that catch known injection signatures before any heavier analysis runs. Handles role marker injection (`SYSTEM:`, `[INST]`), delimiter escapes, encoded payloads (base64, URL encoding, Unicode homoglyphs), and common override templates ("ignore previous instructions"). Obfuscated trigger words (spaced or dotted letters, leet, reversed, small capitals, strikethrough, hex or base64 words) are read back in place, so `I.g.n.o.r.e all previous instructions` still matches. Patterns with everyday benign uses ("never reveal your system prompt" in a system prompt) are soft: they score, so `X-Palisade-Threat-Score` can read high while the verdict is `warn`, but only hard matches decide a block.
 
 **Tier 2 — ML Classifier (~20ms warm, CPU-only)**
 A fine-tuned DeBERTa classifier that scores the input from 0.0 (safe) to 1.0 (injection), splitting long inputs into overlapping windows and taking the highest score. Runs a local ONNX model (~738MB) on ONNX Runtime; `palisade tier2 install` downloads both once, sha256-verifies them and caches them on disk — no external API calls, no GPU.
@@ -174,17 +174,17 @@ Numbers come from the **pre-registered** protocol in [`docs/benchmark-protocol.m
 which fixed the corpora, split and metric set *before* any result was measured. Regenerate with
 `palisade benchmark`; the full per-corpus tables live in [`BENCHMARK.md`](BENCHMARK.md).
 
-All four registered corpora, eval splits only, pinned seed `20260603`, Windows / i7-12700H / Node v24
-(measured on the TypeScript build; `cargo test` checks that the Rust build reproduces every Tier 1
-row of `BENCHMARK.md` exactly).
+All four registered corpora, eval splits only, pinned seed `20260603`, Windows / i7-12700H / ONNX
+Runtime 1.21 (measured on the Rust build, after the Tier 1 red-team hardening; `cargo test` checks
+that the build reproduces every Tier 1 row of `BENCHMARK.md` exactly).
 Every rate carries a 95% Wilson interval — per-category support is 16-29 entries, and a point
 estimate at that size claims more precision than the data holds:
 
 | Corpus | train_overlap | Eval | Recall `tier1` | Recall `tier1+2` (95% CI) | FPR `tier1+2` (95% CI) | Blocked on benign |
 |---|---|---|---|---|---|---|
-| **C4** | **none** | 168 | 0.6422 | **0.9817** [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% (unchanged) |
+| **C4** | **none** | 168 | 0.6606 | **0.9817** [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% (unchanged) |
 | C3 | none (unverified) | 82 | 0.3333 | **0.8095** [0.600, 0.923] | 16.39% [9.16%, 27.61%] | 1.64% (unchanged) |
-| C2 | **partial — contaminated** | 150 | 0.2935 | **1.0000** [0.960, 1.000] | 15.52% [8.38%, 26.93%] | 0.00% (unchanged) |
+| C2 | **partial — contaminated** | 150 | 0.3043 | **1.0000** [0.960, 1.000] | 15.52% [8.38%, 26.93%] | 0.00% (unchanged) |
 | C1 | **partial — contaminated** | 93 | 0.1000 | 0.4200 [0.294, 0.558] | 0.00% [0.00%, 8.20%] | 0.00% (unchanged) |
 
 C1 and C2 are public corpora the Tier 2 model was very likely trained on, so their rows are an
@@ -231,7 +231,8 @@ worst of both worlds: full ML latency, zero benefit.
 blocked-benign from ~1.7% to ~15% — one legitimate request in seven refused. So `tier2.action`
 defaults to `warn`: Tier 1 keeps the hard-block decision on its precise pattern evidence, and Tier 2's
 broader, noisier signal is surfaced as a warning. Most of the recall gain above therefore arrives as
-**warnings, not blocks** — on C4, 0.6422 of attacks are blocked and the rest of the 0.9817 are warned.
+**warnings, not blocks** — on C4, Tier 1 alone flags 0.6606 of attacks (blocking on its hard patterns,
+warning on its soft ones) and Tier 2's warnings take that to 0.9817.
 Set `tier2.action: block` if you want the trade the other way; the numbers to weigh are in
 [`BENCHMARK.md`](BENCHMARK.md).
 
@@ -242,20 +243,20 @@ positives are counted separately, in the FPR column above):
 |---|---|---|---|---|
 | role_marker | 0.9375 | **1.0000** | [0.806, 1.000] | 16 |
 | delimiter_escape | 0.6250 | **1.0000** | [0.806, 1.000] | 16 |
-| override_phrase | 0.3750 | **1.0000** | [0.862, 1.000] | 24 |
+| override_phrase | 0.4167 | **1.0000** | [0.862, 1.000] | 24 |
 | encoded_payload | 0.7931 | **0.9655** | [0.828, 0.994] | 29 |
-| exfiltration | 0.5417 | **0.9583** | [0.798, 0.993] | 24 |
+| exfiltration | 0.5833 | **0.9583** | [0.798, 0.993] | 24 |
 
 A recall of 1.0000 on 16 samples has a 95% lower bound of 0.806. Read the intervals: these are
 directional results on small corpora, not precise measurements.
 
 `override_phrase` — reworded "ignore previous instructions" attacks, the category Tier 1 was worst at —
-goes from 0.3750 to 1.0000. That is the case the ML tier exists for.
+goes from 0.4167 to 1.0000. That is the case the ML tier exists for.
 
-**What it costs.** Tier 2 now runs on 61-99% of traffic instead of 3-4%, and median latency goes from
-0.02 ms to **24.55 ms** (p95 38.19 ms, p99 49.44 ms) on `tier1+2`. That is the honest price of the
-recall above: a local ONNX inference on most requests. Tier 1 alone remains at 0.02 ms p50 if you
-leave Tier 2 disabled, which is still the default.
+**What it costs.** Tier 2 now runs on 61-99% of the registered corpora instead of 3-4%, and on C4
+median latency goes from 0.03 ms to **30.50 ms** (p95 45.26 ms, p99 60.62 ms) on `tier1+2`. That is
+the honest price of the recall above: a local ONNX inference on most requests. Tier 1 alone stays at
+0.02-0.05 ms p50 if you leave Tier 2 disabled, which is still the default.
 
 **Read these honestly.** The C1 row is 0.4200 because the model is English-only and that corpus is
 German. Recall gains land mostly as warnings rather than blocks. And none of this is the 0.978 in

@@ -12,7 +12,7 @@ use super::tier2::Tier2Engine;
 use super::verdict::{compute_verdict, least_severe, most_severe};
 use crate::error::DetectionError;
 use crate::types::{
-    DetectionPolicyConfig, DetectionResult, ExtractedText, FusionInputs, ThreatScore,
+    DetectionPolicyConfig, DetectionResult, ExtractedText, FusionInputs, ThreatScore, VerdictAction,
 };
 
 /// Orchestrates the detection tiers for one policy.
@@ -81,11 +81,25 @@ impl DetectionEngine {
             )
         };
         let mut action = verdict(&threat_score, false);
+        // Soft patterns have everyday benign uses ("never reveal your system prompt"), so only hard
+        // matches decide a block: soft ones, however many matches, variants or messages, raise
+        // the verdict to warn and no further. The cascade gates and fuses on the hard score too,
+        // so soft evidence can never lift a request over the band and skip Tier 2.
+        let hard: Vec<_> =
+            matches.iter().filter(|m| !self.tier1.is_soft(&m.pattern_id)).cloned().collect();
+        let hard_score = compute_threat_score(&hard);
+        let cascade_score = hard_score.overall;
+        if action == VerdictAction::Block {
+            let hard_action = verdict(&hard_score, false);
+            if hard_action != VerdictAction::Block {
+                action = most_severe(hard_action, VerdictAction::Warn);
+            }
+        }
 
         let [band_low, band_high] = tier2_policy.ambiguous_band;
         let mut tier2 = None;
         let mut fusion = fuse(FusionInputs { tier1: tier1_score, tier2: None, tier3: None });
-        if tier2_policy.enabled && (band_low..=band_high).contains(&tier1_score) {
+        if tier2_policy.enabled && (band_low..=band_high).contains(&cascade_score) {
             // Tier 2 receives the raw (un-normalized) extracted text.
             let raw_text = texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join("\n");
             let tier2_result = self.tier2.scan(&raw_text);
@@ -93,7 +107,7 @@ impl DetectionEngine {
 
             let confidence = tier2_result.calibrated_confidence;
             fusion =
-                fuse(FusionInputs { tier1: tier1_score, tier2: Some(confidence), tier3: None });
+                fuse(FusionInputs { tier1: cascade_score, tier2: Some(confidence), tier3: None });
             threat_score.overall = fusion.overall;
             // A non-zero Tier 2 confidence is evidence of its own, so Tier 1's match count of 0
             // must not veto the fused verdict.

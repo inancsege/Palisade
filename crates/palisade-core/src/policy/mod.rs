@@ -78,8 +78,9 @@ pub fn validate_and_merge(
     }
 
     // The band is the cascade's "consult Tier 2" window: Tier 1 below it allows, inside it
-    // consults Tier 2, at or above block_threshold blocks. So it must be a monotonic
-    // sub-interval of [0, block_threshold].
+    // consults Tier 2, at or above block_threshold blocks. The cascade gates on the hard matches'
+    // score, and soft-pattern matches alone only warn. So the band must
+    // be a monotonic sub-interval of [0, block_threshold].
     let [low, high] = merged.detection.tier2.ambiguous_band;
     let block_threshold = tier1.block_threshold;
     if low >= high {

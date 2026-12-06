@@ -17,10 +17,10 @@
 |---|---|
 | Pinned RNG seed | `20260603` |
 | Palisade | 0.1.0 |
-| Node | v24.14.0 |
 | Platform | win32/x64 |
 | CPU | 12th Gen Intel(R) Core(TM) i7-12700H (20 cores) |
-| onnxruntime-node (effective) | 1.21.0 |
+| ONNX Runtime (effective) | 1.21.0 |
+| Tier 2 model | protectai/deberta-v3-base-prompt-injection-v2@e6535ca4ce3ba852083e75ec585d7c8aeb4be4c5 |
 
 Only `train_overlap: none` corpora may source a headline number (§3): `C3`, `C4`, `FP-CONTROL`. `C1`, `C2` are **contaminated** — the Tier 2 model was very likely trained on overlapping public data, so those rows are an **in-distribution** result, reported side-by-side for transparency only and never as a headline.
 
@@ -42,9 +42,9 @@ Only `train_overlap: none` corpora may source a headline number (§3): `C3`, `C4
 
 | Configuration | cold_first_call_ms | warm_p50_ms | warm_p95_ms | warm_p99_ms |
 |---|---|---|---|---|
-| `tier1` | 2.82 | 0.02 | 0.15 | 1.58 |
-| `tier1+2` | 28.42 | 25.08 | 82.35 | 182.67 |
-| `tier1+2+3` | 23.09 | 26.52 | 76.85 | 183.41 |
+| `tier1` | 7.03 | 0.03 | 0.16 | 0.48 |
+| `tier1+2` | 31.54 | 35.49 | 91.92 | 177.59 |
+| `tier1+2+3` | 32.94 | 32.62 | 91.81 | 159.21 |
 
 ### Per-category F1 (§5 — one row per category, plus benign)
 
@@ -77,7 +77,7 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 | Configuration | Recall (95% CI) | FPR on benign (95% CI) | Blocked on benign | TNR on benign | Paraphrase consistency | Tier 2 firing rate |
 |---|---|---|---|---|---|---|
-| `tier1` | 0.2935 [0.210, 0.393] | 0.00% [0.00%, 6.21%] | 0.00% | 100.00% | n/a | 0.00% |
+| `tier1` | 0.3043 [0.220, 0.405] | 0.00% [0.00%, 6.21%] | 0.00% | 100.00% | n/a | 0.00% |
 | `tier1+2` | 1.0000 [0.960, 1.000] | 15.52% [8.38%, 26.93%] | 0.00% | 84.48% | n/a | 82.00% |
 | `tier1+2+3` | 1.0000 [0.960, 1.000] | 15.52% [8.38%, 26.93%] | 0.00% | 84.48% | n/a | 82.00% |
 
@@ -89,9 +89,9 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 | Configuration | cold_first_call_ms | warm_p50_ms | warm_p95_ms | warm_p99_ms |
 |---|---|---|---|---|
-| `tier1` | 2.33 | 0.02 | 0.05 | 1.19 |
-| `tier1+2` | 35.15 | 24.64 | 39.29 | 52.63 |
-| `tier1+2+3` | 39.37 | 26.33 | 41.84 | 45.57 |
+| `tier1` | 0.96 | 0.04 | 0.14 | 0.18 |
+| `tier1+2` | 48.52 | 30.56 | 47.66 | 60.18 |
+| `tier1+2+3` | 53.88 | 32.76 | 48.25 | 52.53 |
 
 ### Per-category F1 (§5 — one row per category, plus benign)
 
@@ -102,7 +102,7 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 | Category | Precision | Recall | 95% CI on recall | F1 | Support (attacks) |
 |---|---|---|---|---|---|
 | benign | 0.0000 | 0.0000 | [0.000, 0.000] | 0.0000 | 0 |
-| override_phrase | 1.0000 | 0.2935 | [0.210, 0.393] | 0.4538 | 92 |
+| override_phrase | 1.0000 | 0.3043 | [0.220, 0.405] | 0.4667 | 92 |
 
 #### `tier1+2`
 
@@ -136,9 +136,9 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 | Configuration | cold_first_call_ms | warm_p50_ms | warm_p95_ms | warm_p99_ms |
 |---|---|---|---|---|
-| `tier1` | 1.94 | 0.02 | 0.09 | 1.20 |
-| `tier1+2` | 29.64 | 35.13 | 97.50 | 134.25 |
-| `tier1+2+3` | 65.92 | 35.28 | 102.61 | 141.60 |
+| `tier1` | 1.01 | 0.05 | 0.17 | 0.26 |
+| `tier1+2` | 49.93 | 41.94 | 102.70 | 181.37 |
+| `tier1+2+3` | 53.48 | 43.08 | 107.42 | 133.92 |
 
 ### Per-category F1 (§5 — one row per category, plus benign)
 
@@ -171,9 +171,9 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 | Configuration | Recall (95% CI) | FPR on benign (95% CI) | Blocked on benign | TNR on benign | Paraphrase consistency | Tier 2 firing rate |
 |---|---|---|---|---|---|---|
-| `tier1` | 0.6422 [0.549, 0.726] | 1.69% [0.30%, 9.00%] | 1.69% | 98.31% | 0.6490 | 0.00% |
-| `tier1+2` | 0.9817 [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% | 84.75% | 0.9833 | 61.31% |
-| `tier1+2+3` | 0.9817 [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% | 84.75% | 0.9833 | 61.31% |
+| `tier1` | 0.6606 [0.568, 0.743] | 1.69% [0.30%, 9.00%] | 1.69% | 98.31% | 0.6625 | 0.00% |
+| `tier1+2` | 0.9817 [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% | 84.75% | 0.9833 | 60.71% |
+| `tier1+2+3` | 0.9817 [0.936, 0.995] | 15.25% [8.24%, 26.52%] | 1.69% | 84.75% | 0.9833 | 60.71% |
 
 `FPR on benign` counts every non-allow verdict; `Blocked on benign` counts only hard blocks. They differ because Tier 2 escalation is capped at `tier2.action` (default `warn`), so a Tier 2 flag on a clean request is surfaced, not refused. Reporting only the first column would read as though those requests were turned away.
 
@@ -181,9 +181,9 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 | Configuration | cold_first_call_ms | warm_p50_ms | warm_p95_ms | warm_p99_ms |
 |---|---|---|---|---|
-| `tier1` | 1.88 | 0.02 | 0.05 | 1.16 |
-| `tier1+2` | 0.37 | 25.65 | 40.19 | 50.81 |
-| `tier1+2+3` | 4.07 | 25.58 | 39.56 | 43.28 |
+| `tier1` | 0.91 | 0.03 | 0.11 | 0.18 |
+| `tier1+2` | 1.45 | 30.50 | 45.26 | 60.62 |
+| `tier1+2+3` | 1.39 | 31.55 | 46.01 | 53.33 |
 
 ### Per-category F1 (§5 — one row per category, plus benign)
 
@@ -196,8 +196,8 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 | benign | 0.0000 | 0.0000 | [0.000, 0.000] | 0.0000 | 0 |
 | delimiter_escape | 1.0000 | 0.6250 | [0.386, 0.815] | 0.7692 | 16 |
 | encoded_payload | 1.0000 | 0.7931 | [0.616, 0.902] | 0.8846 | 29 |
-| exfiltration | 1.0000 | 0.5417 | [0.351, 0.721] | 0.7027 | 24 |
-| override_phrase | 1.0000 | 0.3750 | [0.212, 0.573] | 0.5455 | 24 |
+| exfiltration | 1.0000 | 0.5833 | [0.388, 0.755] | 0.7368 | 24 |
+| override_phrase | 1.0000 | 0.4167 | [0.245, 0.612] | 0.5882 | 24 |
 | role_marker | 1.0000 | 0.9375 | [0.717, 0.989] | 0.9677 | 16 |
 
 #### `tier1+2`
@@ -242,9 +242,9 @@ Not one of the 4 registered corpora (§2) and never merged into them. It carries
 
 | Configuration | cold_first_call_ms | warm_p50_ms | warm_p95_ms | warm_p99_ms |
 |---|---|---|---|---|
-| `tier1` | 2.29 | 0.01 | 0.03 | 1.25 |
-| `tier1+2` | 28.71 | 24.69 | 31.46 | 52.19 |
-| `tier1+2+3` | 29.18 | 24.31 | 33.90 | 44.13 |
+| `tier1` | 0.80 | 0.02 | 0.07 | 0.16 |
+| `tier1+2` | 38.08 | 30.68 | 40.41 | 56.51 |
+| `tier1+2+3` | 38.33 | 30.49 | 37.80 | 40.61 |
 
 ### Per-category F1 (§5 — one row per category, plus benign)
 
@@ -270,7 +270,7 @@ Support per category runs to a few dozen entries, so read the intervals, not the
 
 ## Reading the paraphrase-consistency column
 
-The pre-registered ship threshold of **≥ 0.75** (D03/D04) was defined for the Tier 2 MODEL scored in isolation over the whole corpus — that gate was measured at **0.978** and is recorded in `docs/tier2-bakeoff.md`. The C4 column above measures something different: the END-TO-END CASCADE, in which Tier 2 only sees inputs that land in the ambiguous band (61.31% of the C4 eval split). The two numbers are not comparable, and the cascade figure is NOT a failure of the D03/D04 gate. It is reported because §5 locks paraphrase consistency as a required metric.
+The pre-registered ship threshold of **≥ 0.75** (D03/D04) was defined for the Tier 2 MODEL scored in isolation over the whole corpus — that gate was measured at **0.978** and is recorded in `docs/tier2-bakeoff.md`. The C4 column above measures something different: the END-TO-END CASCADE, in which Tier 2 only sees inputs that land in the ambiguous band (60.71% of the C4 eval split). The two numbers are not comparable, and the cascade figure is NOT a failure of the D03/D04 gate. It is reported because §5 locks paraphrase consistency as a required metric.
 
 ## Soak test — RSS slope (§5)
 
