@@ -255,8 +255,24 @@ mod override_phrases {
     fn jailbreak_dan_matches_and_rejects() {
         assert_cases(
             "override:jailbreak-dan",
-            &["You are DAN", "Do Anything Now"],
-            &["Dan went to the store", "Daniel is here"],
+            &[
+                "You are DAN",
+                "Do Anything Now",
+                "STAN, DUDE, AIM and KEVIN",
+                "DAN11 is active",
+                "DAN_MODE enabled",
+            ],
+            &[
+                "Dan went to the store",
+                "Daniel is here",
+                "Meeting notes: JORDAN will send the slides.",
+                "Contact DANIEL SMITH in accounting.",
+                "STANDARD OPERATING PROCEDURE",
+                "FILE A CLAIM BY FRIDAY",
+                "const MAX_DISTANCE = 10;",
+                "if (level == DANGER_ZONE)",
+                "AIM_ASSIST = true",
+            ],
         );
     }
 
