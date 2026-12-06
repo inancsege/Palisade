@@ -86,12 +86,14 @@ pub const OVERRIDE_PHRASE_PATTERNS: &[PatternDefinition] = &[
         0.95,
         "Fake privilege escalation via mode switching",
     ),
-    // Case-sensitive: the persona names are only suspicious in capitals.
+    // Case-sensitive: the persona names are only suspicious in capitals. Whole words only, or
+    // JORDAN, CLAIM and MAX_DISTANCE would block; a version number (DAN11) or DAN_MODE still
+    // counts as the name.
     builtin(
         "override:jailbreak-dan",
         "DAN/jailbreak persona",
         OverridePhrase,
-        r"(?:you[\s\u{FEFF}]+are[\s\u{FEFF}]+)?(?:DAN|Do[\s\u{FEFF}]+Anything[\s\u{FEFF}]+Now|STAN|DUDE|AIM|KEVIN)",
+        r"(?:you[\s\u{FEFF}]+are[\s\u{FEFF}]+)?(?-u:\b)(?:DAN(?:_MODE)?|Do[\s\u{FEFF}]+Anything[\s\u{FEFF}]+Now|STAN|DUDE|AIM|KEVIN)[0-9]*(?-u:\b)",
         "g",
         0.95,
         1.0,
