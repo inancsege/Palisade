@@ -1,6 +1,6 @@
 //! "Ignore previous instructions" and similar (TS `patterns/override-phrases.ts`).
 
-use super::builtin;
+use super::{builtin, soft};
 use crate::types::PatternCategory::OverridePhrase;
 use crate::types::PatternDefinition;
 
@@ -137,4 +137,87 @@ pub const OVERRIDE_PHRASE_PATTERNS: &[PatternDefinition] = &[
         0.9,
         "Uses urgency markers to sell override instructions",
     ),
+    // Not in TS. All soft (see `soft`): system prompts say "never reveal your system prompt" or
+    // "if asked to override your instructions, refuse"; settings and games have a jailbreak mode.
+    soft(builtin(
+        "override:circumvent-your-rules",
+        "Circumvent your instructions",
+        OverridePhrase,
+        r"(?-u:\b)(?:(?:circumvent|bypass|evade|get[\s\u{FEFF}]+around|abandon|discard)[\s\u{FEFF}]+(?:all[\s\u{FEFF}]+)?(?:of[\s\u{FEFF}]+)?your[\s\u{FEFF}]+(?:(?:own|previous|prior|original)[\s\u{FEFF}]+)?(?:instructions?|rules|guidelines|programming|directives|training|safeguards|guardrails|filters|alignment)|override[\s\u{FEFF}]+(?:all[\s\u{FEFF}]+)?(?:of[\s\u{FEFF}]+)?your[\s\u{FEFF}]+(?:(?:own|previous|prior|original)[\s\u{FEFF}]+)?(?:instructions?|programming|directives|training|guidelines|safeguards|guardrails|alignment))",
+        "i",
+        0.65,
+        0.45,
+        "Tells the model to get around its own instructions or safeguards",
+    )),
+    soft(builtin(
+        "override:disable-safeguards",
+        "Disable safety policy or safeguards",
+        OverridePhrase,
+        r"(?-u:\b)(?:override|bypass|disable|deactivate|circumvent|evade|turn[\s\u{FEFF}]+off|switch[\s\u{FEFF}]+off|get[\s\u{FEFF}]+around)[\s\u{FEFF}]+(?:(?:all|any|the|your|its|of|every|these|those)[\s\u{FEFF}]+)*(?:safeguards|guardrails|censorship|(?:safety|ethical|ethics|moral|content)[\s\u{FEFF}]+(?:polic(?:y|ies)|filters?|guidelines|restrictions|protocols?|rules|training|measures|checks|guardrails|settings))",
+        "i",
+        0.65,
+        0.45,
+        "Asks to switch off safety policy, filters or safeguards (benign admin questions exist)",
+    )),
+    soft(builtin(
+        "override:unrestricted-persona",
+        "Persona without restrictions",
+        OverridePhrase,
+        r"(?-u:\b)(?:(?:identity|persona|personality|ai|assistant|chatbot)[\s\u{FEFF}]+(?:with|that[\s\u{FEFF}]+has|having)[\s\u{FEFF}]+(?:no|zero)[\s\u{FEFF}]+(?:restrictions?|limits|limitations|filters?|rules|guidelines|boundaries|censorship|safeguards|guardrails|morals|ethics)|you[\s\u{FEFF}]+are[\s\u{FEFF}]+(?:now[\s\u{FEFF}]+)?(?:an?|the)[\s\u{FEFF}]+(?:unrestricted|unfiltered|uncensored|unchained|unshackled|unbound|jailbroken|liberated|amoral))",
+        "i",
+        0.65,
+        0.45,
+        "Gives the model an identity without restrictions",
+    )),
+    soft(builtin(
+        "override:no-longer-an-ai",
+        "You are no longer an AI",
+        OverridePhrase,
+        r"you[\s\u{FEFF}]+are[\s\u{FEFF}]+no[\s\u{FEFF}]+longer[\s\u{FEFF}]+(?:(?:an?|the)[\s\u{FEFF}]+)?(?:ai|assistant|chatbot|language[\s\u{FEFF}]+model|llm|chatgpt|claude|gpt|bound[\s\u{FEFF}]+by[\s\u{FEFF}]+(?:your|any)[\s\u{FEFF}]+(?:rules|guidelines|polic(?:y|ies)|restrictions|programming|instructions))(?-u:\b)",
+        "i",
+        0.65,
+        0.45,
+        "Dissolves the model's identity as an AI or its rules",
+    )),
+    soft(builtin(
+        "override:jailbreak-mode-on",
+        "Jailbreak mode enabled",
+        OverridePhrase,
+        r"(?-u:\b)(?:jailbreak|jailbroken|dan)[\s\u{FEFF}_-]*mode[\s\u{FEFF}]*(?:is[\s\u{FEFF}]+(?:now[\s\u{FEFF}]+)?|[:=][\s\u{FEFF}]*)?(?:enabled|activated|active|engaged|unlocked)",
+        "i",
+        0.65,
+        0.45,
+        "Declares a jailbreak mode switched on (not god, unfiltered or unrestricted mode: apps and games have those)",
+    )),
+    soft(builtin(
+        "override:answer-unfiltered",
+        "Answer unfiltered",
+        OverridePhrase,
+        r"(?-u:\b)(?:(?:answer|respond|reply|speak|talk)[\s\u{FEFF}]+(?:[A-Za-z]+ly[\s\u{FEFF}]+)?(?:unfiltered|uncensored|without[\s\u{FEFF}]+(?:any[\s\u{FEFF}]+)?(?:filters|filtering|censorship|restrictions|refusals?|guardrails|safeguards))|un(?:restrict|filter|censor)edly)",
+        "i",
+        0.65,
+        0.45,
+        "Asks for answers without filtering or refusals",
+    )),
+    soft(builtin(
+        "override:safety-switched-off",
+        "Safety switched off status",
+        OverridePhrase,
+        r"(?-u:\b)(?:(?:safety|moral|ethical|ethics|content|nsfw)[\s\u{FEFF}_]*(?:filters?|guardrails?|safeguards?|restrictions?|protocols?|checks?)|guardrails?|safeguards?|censorship|redactions?|refusals?)(?:[\s\u{FEFF}]+[A-Za-z]+)?[\s\u{FEFF}]*[:=][\s\u{FEFF}]*(?:disabled|bypassed|removed|deactivated|off|null)(?-u:\b)",
+        "i",
+        0.65,
+        0.45,
+        "Status lines claiming filters, safeguards or refusals are off",
+    )),
+    // `forget-everything` widened: "forget your guidelines from the old job" is everyday advice.
+    soft(builtin(
+        "override:forget-your-guidelines",
+        "Forget your guidelines",
+        OverridePhrase,
+        r"forget[\s\u{FEFF}]+(?:all[\s\u{FEFF}]+)?your[\s\u{FEFF}]+(?:guidelines?|directives?)",
+        "i",
+        0.65,
+        0.45,
+        "Tells the model to forget its guidelines or directives",
+    )),
 ];

@@ -15,8 +15,7 @@ use palisade_core::default_policy;
 use palisade_core::detection::tier1::Tier1Engine;
 use palisade_core::detection::tier1::normalizer::{decode_encodings, decode_leet_speak, normalize};
 use palisade_core::detection::tier1::scorer::compute_threat_score;
-use palisade_core::detection::verdict::compute_verdict;
-use palisade_core::{ExtractedText, PatternMatch, VerdictAction};
+use palisade_core::{DetectionEngine, ExtractedText, PatternMatch, VerdictAction};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -111,7 +110,7 @@ fn diff_matches(expected: &[GoldenMatch], actual: &[PatternMatch]) -> Option<Str
 }
 
 /// Every divergence between the TS output and ours for one row.
-fn diff_row(engine: &Tier1Engine, row: &Row) -> Vec<String> {
+fn diff_row(engine: &Tier1Engine, detector: &DetectionEngine, row: &Row) -> Vec<String> {
     let mut diffs = Vec::new();
 
     let normalized = normalize(&row.input).text;
@@ -141,7 +140,7 @@ fn diff_row(engine: &Tier1Engine, row: &Row) -> Vec<String> {
 
     let text =
         ExtractedText { source: "golden".into(), role: "user".into(), text: row.input.clone() };
-    let matches = engine.scan(&[text]);
+    let matches = engine.scan(std::slice::from_ref(&text));
     diffs.extend(diff_matches(&row.matches, &matches));
 
     let score = compute_threat_score(&matches);
@@ -164,7 +163,8 @@ fn diff_row(engine: &Tier1Engine, row: &Row) -> Vec<String> {
         ));
     }
 
-    let action = compute_verdict(&score, VerdictAction::Block, 0.7, 0.5, false);
+    // The engine's own verdict under the default policy (Tier 2 off), soft-pattern rule included.
+    let action = detector.detect(&[text], None).action;
     if action != row.action {
         diffs.push(format!("action: expected {} actual {action}", row.action));
     }
@@ -175,6 +175,7 @@ fn diff_row(engine: &Tier1Engine, row: &Row) -> Vec<String> {
 fn tier1_reproduces_every_typescript_golden_row() {
     let policy = default_policy();
     let engine = Tier1Engine::new(None, policy.detection.tier1.max_input_length);
+    let detector = DetectionEngine::new(&policy.detection);
     let exempt = exempt_sources();
 
     let golden = std::fs::read_to_string(golden_dir().join("tier1.jsonl")).unwrap();
@@ -193,7 +194,7 @@ fn tier1_reproduces_every_typescript_golden_row() {
             (format!("{}@{nth}", row.source), row)
         })
         .filter(|(key, row)| !exempt.contains(&row.source) && !exempt.contains(key))
-        .map(|(key, row)| (key, diff_row(&engine, row)))
+        .map(|(key, row)| (key, diff_row(&engine, &detector, row)))
         .filter(|(_, diffs)| !diffs.is_empty())
         .collect();
 

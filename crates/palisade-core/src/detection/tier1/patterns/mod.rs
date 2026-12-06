@@ -35,6 +35,10 @@ use crate::types::{PatternCategory, PatternDefinition};
 /// Id of the one pattern whose TS regex used lookahead; it is a `regex` plus a filter.
 pub const MIXED_SCRIPT_ID: &str = "encoded:mixed-script-suspicious";
 
+/// Tag of a soft pattern: one with everyday benign uses. Soft evidence alone, however much of it,
+/// never blocks; a block needs at least one match of a pattern without this tag.
+pub const SOFT_TAG: &str = "soft";
+
 /// Every builtin pattern definition, in registry order.
 pub fn builtin_patterns() -> impl Iterator<Item = &'static PatternDefinition> {
     [
@@ -72,6 +76,12 @@ const fn builtin(
         tags: &[],
         enabled: true,
     }
+}
+
+/// `definition` tagged [`SOFT_TAG`]. Soft builtins also keep confidence 0.65, weight 0.45 and no
+/// `g` flag, so their score stays low when they do appear beside a hard match.
+const fn soft(definition: PatternDefinition) -> PatternDefinition {
+    PatternDefinition { tags: &[SOFT_TAG], ..definition }
 }
 
 /// TS `encoded:mixed-script-suspicious` was `(?=\S*[A-Za-z])(?=\S*[\u0400-\u04FF])\S{4,}`:

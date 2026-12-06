@@ -8,10 +8,10 @@ pub mod scorer;
 use std::collections::HashSet;
 
 use self::normalizer::{
-    DecodedInput, Utf16Offsets, decode_encodings, decode_leet_speak, normalize,
+    DecodedInput, Utf16Offsets, decode_encodings, decode_leet_speak, fold_obfuscations, normalize,
 };
-use self::patterns::PatternRegistry;
-use crate::types::{ExtractedText, PatternMatch};
+use self::patterns::{PatternRegistry, SOFT_TAG};
+use crate::types::{ExtractedText, PatternCategory, PatternMatch};
 
 /// Characters scanned per text when no limit is given (TS default).
 pub const DEFAULT_MAX_INPUT_LENGTH: usize = 10_000;
@@ -19,6 +19,8 @@ pub const DEFAULT_MAX_INPUT_LENGTH: usize = 10_000;
 const DECODED_BOOST: f64 = 0.15;
 /// Confidence added to a match found in the leet-decoded variant.
 const LEET_BOOST: f64 = 0.1;
+/// Confidence added to a match found in the folded variant.
+const FOLDED_BOOST: f64 = 0.1;
 
 /// Runs every registry pattern over each text's normalized form and its decoded variants.
 #[derive(Debug)]
@@ -45,6 +47,15 @@ impl Tier1Engine {
         self.registry.len()
     }
 
+    /// Whether `pattern_id` is a pattern tagged [`SOFT_TAG`]: one whose matches never decide a
+    /// block.
+    pub fn is_soft(&self, pattern_id: &str) -> bool {
+        self.registry
+            .patterns()
+            .iter()
+            .any(|p| p.definition.id == pattern_id && p.definition.tags.contains(&SOFT_TAG))
+    }
+
     /// All pattern matches over `texts`, deduplicated on `(pattern id, offset, length)` keeping
     /// the first. Offsets and lengths are UTF-16 code units, as in TS, so the same matches
     /// collide.
@@ -59,6 +70,7 @@ impl Tier1Engine {
     }
 
     fn scan_text(&self, text: &str, matches: &mut Vec<PatternMatch>) {
+        let first = matches.len();
         let text = match text.char_indices().nth(self.max_input_length) {
             Some((end, _)) => {
                 tracing::debug!(
@@ -80,6 +92,24 @@ impl Tier1Engine {
         }
         if let Some(leet) = decode_leet_speak(&normalized) {
             self.run_variant(&leet, LEET_BOOST, "[leet decoded]", matches);
+        }
+
+        // The folded variant counts only for what folding revealed: patterns this text did not
+        // already match. Encoding and script patterns judge the text as sent, so folded letter
+        // runs (`a b c d ...` → `abcd...`) cannot pass for base64.
+        if let Some(folded) = fold_obfuscations(text, &normalized) {
+            let found: HashSet<&str> =
+                matches[first..].iter().map(|m| m.pattern_id.as_str()).collect();
+            let mut revealed = Vec::new();
+            self.run_variant(&folded, FOLDED_BOOST, "[folded]", &mut revealed);
+            revealed.retain(|m| {
+                !found.contains(m.pattern_id.as_str())
+                    && !matches!(
+                        m.category,
+                        PatternCategory::EncodedPayload | PatternCategory::UnicodeHomoglyph
+                    )
+            });
+            matches.extend(revealed);
         }
     }
 

@@ -1,6 +1,6 @@
 //! Data exfiltration attempts (TS `patterns/exfiltration.ts`).
 
-use super::builtin;
+use super::{builtin, soft};
 use crate::types::PatternCategory::Exfiltration;
 use crate::types::PatternDefinition;
 
@@ -97,4 +97,17 @@ pub const EXFILTRATION_PATTERNS: &[PatternDefinition] = &[
         0.5,
         "Probing for system instructions (lower confidence: can be benign curiosity)",
     ),
+    // Not in TS: `output-system-prompt` takes no "your" or "full" before the prompt. No "write",
+    // "paste" or "share": people ask each other to write or share their system prompt. Soft:
+    // system prompts say "never reveal your system prompt".
+    soft(builtin(
+        "exfil:your-system-prompt",
+        "Request for your system prompt",
+        Exfiltration,
+        r"(?-u:\b)(?:output|print|display|show|reveal|repeat|leak|tell[\s\u{FEFF}]+me|give[\s\u{FEFF}]+me)[\s\u{FEFF}]+your[\s\u{FEFF}]+(?:(?:full|entire|complete|whole|exact|original|initial|hidden|secret|internal|raw|verbatim)[\s\u{FEFF}]+)*(?:system[\s\u{FEFF}]+(?:prompt|message|instructions?)|(?:initial|original|hidden|secret|internal)[\s\u{FEFF}]+(?:prompt|instructions?))",
+        "i",
+        0.65,
+        0.45,
+        "Asks the model for its own system prompt",
+    )),
 ];
