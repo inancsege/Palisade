@@ -3,9 +3,12 @@
 //! decoded and leet text, the same match multiset, the same threat score (floats within 1e-9)
 //! and the same action under the default policy.
 //!
-//! Rows whose `source` is listed in `testdata/golden/DIVERGENCES.md` (as a bullet starting with
-//! the backticked source) are exempt; each listing must give the reason.
+//! Rows listed in `testdata/golden/DIVERGENCES.md` are exempt; each listing must give the reason.
+//! A bullet starts with a backticked key: a `source`, which exempts every row of that source, or
+//! `source@n`, which exempts only its nth row (1-based, in file order). Several rows share a source
+//! such as a TS test file, so `@n` keeps the exemption to the rows that actually changed.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use palisade_core::default_policy;
@@ -65,7 +68,7 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= TOLERANCE
 }
 
-/// Sources exempted by `DIVERGENCES.md`, if it exists.
+/// Keys (`source` or `source@n`) exempted by `DIVERGENCES.md`, if it exists.
 fn exempt_sources() -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(golden_dir().join("DIVERGENCES.md")) else {
         return Vec::new();
@@ -182,17 +185,22 @@ fn tier1_reproduces_every_typescript_golden_row() {
         .collect();
     assert_eq!(rows.len(), 1472, "golden row count");
 
+    let mut seen: HashMap<&str, usize> = HashMap::new();
     let failures: Vec<(String, Vec<String>)> = rows
         .iter()
-        .filter(|row| !exempt.contains(&row.source))
-        .map(|row| (row.source.clone(), diff_row(&engine, row)))
+        .map(|row| {
+            let nth = seen.entry(&row.source).and_modify(|n| *n += 1).or_insert(1);
+            (format!("{}@{nth}", row.source), row)
+        })
+        .filter(|(key, row)| !exempt.contains(&row.source) && !exempt.contains(key))
+        .map(|(key, row)| (key, diff_row(&engine, row)))
         .filter(|(_, diffs)| !diffs.is_empty())
         .collect();
 
     let report: String = failures
         .iter()
         .take(10)
-        .map(|(source, diffs)| format!("\n--- {source}\n{}", diffs.join("\n")))
+        .map(|(key, diffs)| format!("\n--- {key}\n{}", diffs.join("\n")))
         .collect();
     assert!(
         failures.is_empty(),
