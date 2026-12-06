@@ -96,7 +96,9 @@ smaller syntax, and the builtin patterns follow the rules set when they were por
    the 1,472 inputs of `testdata/golden/tier1.jsonl` and requires the same matches, threat score and
    action for every one. A new pattern that fires on any of them fails it. If that change is
    intended, list each affected row's `source` in `testdata/golden/DIVERGENCES.md` (a bullet
-   starting with the backticked source) with the reason; the test exempts exactly those rows. The
+   starting with the backticked source, or `source@n` for the nth row of a source that several
+   rows share, as the test's failure report prints it) with the reason; the test exempts exactly
+   those rows. The
    `BENCHMARK.md` reproduction test in `crates/palisade/src/bench/evaluate.rs` likewise fails if
    the Tier 1 benchmark rows move: regenerate them with `palisade benchmark` and commit the new
    numbers in the same PR.
